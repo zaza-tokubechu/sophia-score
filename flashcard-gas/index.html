@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="format-detection" content="telephone=no">
+  <style>
+    :root {
+      --slate: #3B5978;
+      --slate-dark: #2C4560;
+      --slate-light: #E3E9F0;
+      --beige: #F5F2EB;
+      --beige-dark: #E7E1D3;
+      --red: #D9534F;
+      --red-dark: #BE3E3A;
+      --mustard: #E0A83B;
+      --green: #3E8E6A;
+      --ink: #26313D;
+      --muted: #6B7785;
+      --card: #FFFFFF;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(38, 49, 61, .08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+      background: var(--beige);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+      min-height: 100dvh;
+      -webkit-text-size-adjust: 100%;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    .hidden { display: none !important; }
+
+    /* ---------- 共通レイアウト ---------- */
+    header.app-bar {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--slate); color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    header.app-bar h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: .04em; }
+    .bar-btn {
+      background: rgba(255,255,255,.15); color: #fff; border-radius: 999px;
+      padding: 6px 12px; font-size: 13px;
+    }
+    .sync-dot { font-size: 12px; opacity: .9; white-space: nowrap; }
+    main { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+    .panel {
+      background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 16px; margin-bottom: 14px;
+    }
+    .panel h2 {
+      font-size: 13px; color: var(--slate); margin: 0 0 10px; letter-spacing: .06em;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    select {
+      width: 100%; padding: 12px 40px 12px 12px; border-radius: 10px;
+      border: 1.5px solid var(--beige-dark); background: #fff; font-size: 16px;
+      -webkit-appearance: none; appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--slate) 50%), linear-gradient(135deg, var(--slate) 50%, transparent 50%);
+      background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+      background-size: 6px 6px; background-repeat: no-repeat;
+    }
+    select:focus { outline: 2px solid var(--slate); outline-offset: 1px; }
+
+    /* ---------- 単元リスト ---------- */
+    .mini-btns { display: flex; gap: 6px; }
+    .mini-btn {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: var(--slate-light); color: var(--slate-dark); font-weight: 600;
+    }
+    .unit-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .unit-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--beige-dark);
+      background: #fff; user-select: none; cursor: pointer;
+    }
+    .unit-item.checked { border-color: var(--slate); background: var(--slate-light); }
+    .unit-item input { width: 20px; height: 20px; accent-color: var(--slate); flex-shrink: 0; margin: 0; }
+    .unit-name { flex: 1; font-size: 15px; word-break: break-all; }
+    .unit-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .unit-count b { color: var(--red); font-size: 14px; }
+    .empty-note { color: var(--muted); font-size: 14px; text-align: center; padding: 12px 0; }
+
+    /* ---------- セグメント ---------- */
+    .seg { display: flex; background: var(--beige); border-radius: 10px; padding: 4px; gap: 4px; }
+    .seg button {
+      flex: 1; padding: 10px 6px; border-radius: 8px; background: transparent;
+      font-size: 14px; font-weight: 600; color: var(--muted);
+    }
+    .seg button.active { background: var(--slate); color: #fff; box-shadow: var(--shadow); }
+    .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 520px) { .opt-grid { grid-template-columns: 1fr; } }
+
+    /* ---------- 開始 ---------- */
+    .start-row { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: baseline; gap: 4px;
+      background: var(--mustard); color: #fff; font-weight: 700;
+      border-radius: 999px; padding: 8px 14px; white-space: nowrap;
+    }
+    .badge .num { font-size: 22px; line-height: 1; }
+    .badge .unit { font-size: 12px; }
+    .btn-primary {
+      flex: 1; background: var(--slate); color: #fff; font-weight: 700; font-size: 17px;
+      padding: 16px; border-radius: 12px; box-shadow: var(--shadow);
+    }
+    .btn-primary:active:not(:disabled) { background: var(--slate-dark); }
+
+    /* ---------- 学習画面 ---------- */
+    .study-top { margin-bottom: 12px; }
+    .progress-meta { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; gap: 8px; }
+    .progress-meta .count { font-weight: 700; color: var(--slate); font-size: 15px; }
+    .progress { height: 8px; background: var(--beige-dark); border-radius: 999px; overflow: hidden; }
+    .progress > div { height: 100%; width: 0; background: var(--slate); transition: width .2s ease; }
+    .labels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .label {
+      font-size: 12px; padding: 3px 10px; border-radius: 999px;
+      background: var(--slate-light); color: var(--slate-dark); font-weight: 600;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .label.tag { background: #FBEFD5; color: #8A6216; }
+    .label.retry { background: #F8DEDD; color: var(--red-dark); }
+
+    .card {
+      background: var(--card); border-radius: 18px; box-shadow: 0 4px 18px rgba(38,49,61,.10);
+      min-height: 46vh; padding: 28px 22px; display: flex; flex-direction: column;
+      cursor: pointer; user-select: text; position: relative;
+    }
+    .card .q {
+      font-size: clamp(19px, 4.6vw, 26px); font-weight: 600; white-space: pre-wrap; word-break: break-word;
+      flex: 1; display: flex; align-items: center; justify-content: center; text-align: left;
+    }
+    .card .q > span { display: block; max-width: 100%; }
+    .card .divider { border: none; border-top: 2px dashed var(--beige-dark); margin: 20px 0; }
+    .card .a-label { font-size: 12px; color: var(--mustard); font-weight: 700; letter-spacing: .1em; margin-bottom: 6px; }
+    .card .a {
+      font-size: clamp(18px, 4.3vw, 24px); color: var(--slate-dark); font-weight: 700;
+      white-space: pre-wrap; word-break: break-word; animation: fadeIn .15s ease;
+    }
+    .card .tap-hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 16px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .actions {
+      position: sticky; bottom: 0; padding: 14px 0 calc(6px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--beige) 75%, rgba(245,242,235,0));
+    }
+    .btn-reveal {
+      width: 100%; background: var(--mustard); color: #fff; font-weight: 700; font-size: 18px;
+      padding: 18px; border-radius: 14px; box-shadow: var(--shadow);
+    }
+    .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .judge button {
+      padding: 18px 8px; border-radius: 14px; color: #fff; font-weight: 700; font-size: 17px;
+      box-shadow: var(--shadow); line-height: 1.3;
+    }
+    .judge button small { display: block; font-size: 11px; font-weight: 500; opacity: .85; margin-top: 2px; }
+    .btn-wrong { background: var(--red); }
+    .btn-wrong:active { background: var(--red-dark); }
+    .btn-right { background: var(--slate); }
+    .btn-right:active { background: var(--slate-dark); }
+    .kbd-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
+    @media (hover: none) { .kbd-hint { display: none; } }
+
+    /* ---------- 完了画面 ---------- */
+    .done { text-align: center; padding: 28px 18px; }
+    .done .big { font-size: 44px; margin-bottom: 4px; }
+    .done h2 { justify-content: center; font-size: 20px; color: var(--ink); letter-spacing: 0; }
+    .rate { font-size: 48px; font-weight: 800; color: var(--slate); line-height: 1.1; margin: 10px 0 2px; }
+    .rate small { font-size: 18px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0; }
+    .stat { background: var(--beige); border-radius: 10px; padding: 10px 4px; }
+    .stat .v { font-size: 22px; font-weight: 700; }
+    .stat .k { font-size: 11px; color: var(--muted); }
+    .save-status { font-size: 13px; color: var(--muted); margin-bottom: 16px; min-height: 1.5em; }
+    .wrong-list { text-align: left; margin-top: 18px; }
+    .wrong-list summary { cursor: pointer; font-weight: 700; color: var(--red-dark); font-size: 14px; }
+    .wrong-list ol { padding-left: 20px; margin: 8px 0 0; }
+    .wrong-list li { margin-bottom: 8px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .wrong-list li .ans { color: var(--slate); font-weight: 700; }
+
+    /* ---------- トースト・ローディング ---------- */
+    #toast-wrap {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(110px + env(safe-area-inset-bottom));
+      z-index: 50; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 420px); pointer-events: none;
+    }
+    .toast {
+      background: var(--ink); color: #fff; padding: 12px 14px; border-radius: 10px; font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.2); pointer-events: auto; animation: fadeIn .2s ease;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .toast.error { background: var(--red); }
+    .toast span { flex: 1; }
+    .toast button { background: rgba(255,255,255,.2); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
+    #loading {
+      position: fixed; inset: 0; background: rgba(245,242,235,.82); z-index: 40;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      color: var(--slate); font-weight: 600;
+    }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 4px solid var(--slate-light); border-top-color: var(--slate); animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <h1 id="bar-title">一問一答 復習</h1>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="sync-state" class="sync-dot"></span>
+      <button id="btn-quit" class="bar-btn hidden" type="button">中断</button>
+    </div>
+  </header>
+
+  <!-- ================= トップ画面 ================= -->
+  <main id="view-top">
+    <section class="panel">
+      <h2>教科
+        <button id="btn-reload" class="mini-btn" type="button" title="シートの最新状態を再読み込み">↻ 再読込</button>
+      </h2>
+      <select id="subject-select">
+        <option value="">読み込み中…</option>
+      </select>
+    </section>
+
+    <section class="panel">
+      <h2>単元
+        <span class="mini-btns">
+          <button id="btn-all" class="mini-btn" type="button">全選択</button>
+          <button id="btn-none" class="mini-btn" type="button">解除</button>
+        </span>
+      </h2>
+      <div id="unit-list" class="unit-list">
+        <div class="empty-note">教科を選択してください</div>
+      </div>
+    </section>
+
+    <section class="panel opt-grid">
+      <div>
+        <h2>モード</h2>
+        <div class="seg" id="seg-mode">
+          <button type="button" data-v="due" class="active">今日の復習</button>
+          <button type="button" data-v="all">全問演習</button>
+        </div>
+      </div>
+      <div>
+        <h2>出題順</h2>
+        <div class="seg" id="seg-order">
+          <button type="button" data-v="random" class="active">ランダム</button>
+          <button type="button" data-v="sheet">シート順</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="start-row">
+      <span class="badge" title="出題される問題数"><span class="num" id="badge-count">0</span><span class="unit">問</span></span>
+      <button id="btn-start" class="btn-primary" type="button" disabled>学習開始</button>
+    </section>
+  </main>
+
+  <!-- ================= 学習画面 ================= -->
+  <main id="view-study" class="hidden">
+    <div class="study-top">
+      <div class="progress-meta">
+        <span class="count" id="prog-text">0 / 0問</span>
+        <span id="prog-sub"></span>
+      </div>
+      <div class="progress"><div id="prog-bar"></div></div>
+      <div class="labels" id="labels"></div>
+    </div>
+
+    <div class="card" id="card" role="button" tabindex="0" aria-label="カード（タップで答えを表示）">
+      <div class="q"><span id="q-text"></span></div>
+      <div id="answer-area" class="hidden">
+        <hr class="divider">
+        <div class="a-label">ANSWER</div>
+        <div class="a" id="a-text"></div>
+      </div>
+      <div class="tap-hint" id="tap-hint">タップ / スペースキーで答えを表示</div>
+    </div>
+
+    <div class="actions">
+      <button id="btn-reveal" class="btn-reveal" type="button">答えを見る</button>
+      <div id="judge" class="judge hidden">
+        <button id="btn-wrong" class="btn-wrong" type="button">不正解<small>もう一度</small></button>
+        <button id="btn-right" class="btn-right" type="button">正解<small>覚えた</small></button>
+      </div>
+      <div class="kbd-hint">Space: 答え ／ 1・←: 不正解 ／ 2・→: 正解</div>
+    </div>
+  </main>
+
+  <!-- ================= 完了画面 ================= -->
+  <main id="view-done" class="hidden">
+    <section class="panel done">
+      <div class="big">🎉</div>
+      <h2 id="done-title">今日の復習が完了しました！</h2>
+      <div class="rate"><span id="done-rate">0</span><small>%</small></div>
+      <div style="font-size:12px;color:var(--muted)">初回正答率</div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="done-cards">0</div><div class="k">出題数</div></div>
+        <div class="stat"><div class="v" id="done-first">0</div><div class="k">一発正解</div></div>
+        <div class="stat"><div class="v" id="done-wrong">0</div><div class="k">不正解回数</div></div>
+      </div>
+      <div class="save-status" id="save-status"></div>
+      <button id="btn-home" class="btn-primary" type="button" style="width:100%">トップへ戻る</button>
+      <details class="wrong-list hidden" id="wrong-wrap">
+        <summary>間違えた問題を確認する</summary>
+        <ol id="wrong-list"></ol>
+      </details>
+    </section>
+  </main>
+
+  <div id="toast-wrap"></div>
+  <div id="loading" class="hidden"><div class="spinner"></div><div id="loading-text">読み込み中…</div></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // =====================================================================
+  // 状態
+  // =====================================================================
+  var STORE_KEY = 'srs-flashcard-settings-v1';
+  var state = {
+    today: '',
+    subjects: [],
+    data: null,            // getSubjectData の結果（現在の教科）
+    selectedUnits: {},     // unitName -> true
+    mode: 'due',           // due | all
+    order: 'random',       // random | sheet
+    // セッション
+    queue: [],             // 出題キュー（カード参照）
+    pos: 0,
+    revealed: false,
+    session: null
+  };
+
+  // 送信キュー（同じ問題は最新状態で上書き）
+  var pending = {};        // key -> update
+  var pendingVer = {};     // key -> version
+  var verCounter = 0;
+  var inFlight = false;
+  var flushPromise = null;
+  var flushTimer = null;
+  var retryDelay = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  // =====================================================================
+  // 共通ユーティリティ
+  // =====================================================================
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (resolve, reject) {
+      var runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function (err) { reject(err); });
+      runner[fn].apply(runner, args);
+    });
+  }
+
+  function showLoading(text) {
+    $('loading-text').textContent = text || '読み込み中…';
+    $('loading').classList.remove('hidden');
+  }
+  function hideLoading() { $('loading').classList.add('hidden'); }
+
+  function toast(msg, opts) {
+    opts = opts || {};
+    var el = document.createElement('div');
+    el.className = 'toast' + (opts.error ? ' error' : '');
+    var sp = document.createElement('span');
+    sp.textContent = msg;
+    el.appendChild(sp);
+    if (opts.actionLabel) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opts.actionLabel;
+      b.addEventListener('click', function () { el.remove(); opts.action(); });
+      el.appendChild(b);
+    }
+    $('toast-wrap').appendChild(el);
+    setTimeout(function () { el.remove(); }, opts.duration || 4000);
+  }
+
+  function errMsg(e) { return (e && (e.message || e.toString())) || '不明なエラー'; }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+
+  function addDays(ymd, days) {
+    var p = ymd.split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+  }
+
+  function isDue(q) { return !q.next || q.next <= state.today; }
+
+  function loadSettings() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveSettings() {
+    try {
+      var s = loadSettings();
+      s.subjectId = state.data ? state.data.id : s.subjectId;
+      s.mode = state.mode;
+      s.order = state.order;
+      s.units = s.units || {};
+      if (state.data) s.units[state.data.id] = Object.keys(state.selectedUnits);
+      localStorage.setItem(STORE_KEY, JSON.stringify(s));
+    } catch (e) { /* 保存不可環境では無視 */ }
+  }
+
+  function showView(name) {
+    ['top', 'study', 'done'].forEach(function (v) {
+      $('view-' + v).classList.toggle('hidden', v !== name);
+    });
+    $('btn-quit').classList.toggle('hidden', name !== 'study');
+    window.scrollTo(0, 0);
+  }
+
+  // =====================================================================
+  // 間隔反復ロジック
+  // =====================================================================
+  function nextInterval(newStreak, prevInterval) {
+    if (newStreak <= 1) return 1;
+    if (newStreak === 2) return 3;
+    if (newStreak === 3) return 7;
+    return Math.min(Math.max(prevInterval, 1) * 2, 60);
+  }
+
+  function applyResult(card, correct) {
+    var q = card.ref;
+    if (correct) {
+      q.streak = (q.streak || 0) + 1;
+      q.interval = nextInterval(q.streak, q.interval || 0);
+      q.next = addDays(state.today, q.interval);
+    } else {
+      q.streak = 0;
+      q.interval = 0;
+      q.next = state.today;
+    }
+    enqueueSave({
+      id: state.data.id,
+      sheet: card.unit,
+      row: q.row,
+      q: q.q,
+      next: q.next,
+      streak: q.streak,
+      interval: q.interval
+    });
+  }
+
+  // =====================================================================
+  // バックグラウンド送信
+  // =====================================================================
+  function pendingCount() { return Object.keys(pending).length; }
+
+  function updateSyncState() {
+    var n = pendingCount();
+    $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : '');
+  }
+
+  function enqueueSave(u) {
+    var key = u.id + '|' + u.sheet + '|' + u.row;
+    pending[key] = u;
+    pendingVer[key] = ++verCounter;
+    updateSyncState();
+    scheduleFlush(pendingCount() >= 8 ? 0 : 1500);
+  }
+
+  function scheduleFlush(delay) {
+    clearTimeout(flushTimer);
+    flushTimer = setTimeout(flush, delay);
+  }
+
+  function flush() {
+    clearTimeout(flushTimer);
+    if (inFlight) return flushPromise;
+    var keys = Object.keys(pending);
+    if (!keys.length) { updateSyncState(); return Promise.resolve(true); }
+
+    var sentVer = {};
+    var batch = keys.map(function (k) { sentVer[k] = pendingVer[k]; return pending[k]; });
+    inFlight = true;
+    updateSyncState();
+
+    flushPromise = call('saveResults', batch).then(function (res) {
+      inFlight = false;
+      retryDelay = 0;
+      keys.forEach(function (k) {
+        if (pendingVer[k] === sentVer[k]) { delete pending[k]; delete pendingVer[k]; }
+      });
+      if (res && res.skipped && res.skipped.length) {
+        toast('シート上で見つからず保存できなかった問題: ' + res.skipped.length + '件', { error: true, duration: 6000 });
+      }
+      updateSyncState();
+      if (pendingCount()) scheduleFlush(800);
+      refreshDoneSaveStatus();
+      return true;
+    }).catch(function (e) {
+      inFlight = false;
+      retryDelay = Math.min(retryDelay ? retryDelay * 2 : 5000, 60000);
+      updateSyncState();
+      toast('保存に失敗しました（' + errMsg(e) + '）。自動で再送します。', {
+        error: true, duration: 6000, actionLabel: '今すぐ再送', action: function () { flush(); }
+      });
+      scheduleFlush(retryDelay);
+      refreshDoneSaveStatus();
+      return false;
+    });
+    return flushPromise;
+  }
+
+  window.addEventListener('beforeunload', function (e) {
+    if (pendingCount() || inFlight) { e.preventDefault(); e.returnValue = ''; }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flush();
+  });
+
+  // =====================================================================
+  // トップ画面
+  // =====================================================================
+  function loadSubjects() {
+    showLoading('教科一覧を読み込み中…');
+    return call('getSubjects').then(function (res) {
+      hideLoading();
+      state.today = res.today;
+      state.subjects = res.subjects || [];
+      var sel = $('subject-select');
+      sel.innerHTML = '';
+      var ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = state.subjects.length ? '教科を選択してください' : '教科が登録されていません';
+      sel.appendChild(ph);
+      state.subjects.forEach(function (s) {
+        var o = document.createElement('option');
+        o.value = s.id;
+        o.textContent = s.name;
+        sel.appendChild(o);
+      });
+      var saved = loadSettings();
+      if (saved.subjectId && state.subjects.some(function (s) { return s.id === saved.subjectId; })) {
+        sel.value = saved.subjectId;
+        return loadSubject(saved.subjectId);
+      }
+    }).catch(function (e) {
+      hideLoading();
+      toast('教科一覧の取得に失敗: ' + errMsg(e), { error: true, duration: 8000, actionLabel: '再試行', action: loadSubjects });
+    });
+  }
+
+  function loadSubject(id) {
+    if (!id) {
+      state.data = null;
+      state.selectedUnits = {};
+      renderUnits();
+      return Promise.resolve();
+    }
+    showLoading('問題データを読み込み中…');
+    // 未送信の結果があれば先に送ってから最新を読む
+    return flush().then(function () {
+      return call('getSubjectData', id);
+    }).then(function (data) {
+      hideLoading();
+      state.data = data;
+      state.today = data.today;
+      var saved = loadSettings();
+      var savedUnits = saved.units && saved.units[id];
+      state.selectedUnits = {};
+      data.units.forEach(function (u) {
+        if (!savedUnits || savedUnits.indexOf(u.name) >= 0) state.selectedUnits[u.name] = true;
+      });
+      if (!Object.keys(state.selectedUnits).length) {
+        data.units.forEach(function (u) { state.selectedUnits[u.name] = true; });
+      }
+      renderUnits();
+      saveSettings();
+    }).catch(function (e) {
+      hideLoading();
+      toast('問題データの取得に失敗: ' + errMsg(e), { error: true, duration: 8000, actionLabel: '再試行', action: function () { loadSubject(id); } });
+    });
+  }
+
+  function renderUnits() {
+    var list = $('unit-list');
+    list.innerHTML = '';
+    if (!state.data) {
+      list.innerHTML = '<div class="empty-note">教科を選択してください</div>';
+      updateBadge();
+      return;
+    }
+    if (!state.data.units.length) {
+      list.innerHTML = '<div class="empty-note">問題タブが見つかりません（1行目の見出しを確認してください）</div>';
+      updateBadge();
+      return;
+    }
+    state.data.units.forEach(function (u) {
+      var due = u.questions.filter(isDue).length;
+      var label = document.createElement('label');
+      label.className = 'unit-item' + (state.selectedUnits[u.name] ? ' checked' : '');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!state.selectedUnits[u.name];
+      cb.addEventListener('change', function () {
+        if (cb.checked) state.selectedUnits[u.name] = true; else delete state.selectedUnits[u.name];
+        label.classList.toggle('checked', cb.checked);
+        updateBadge();
+        saveSettings();
+      });
+      var name = document.createElement('span');
+      name.className = 'unit-name';
+      name.textContent = u.name;
+      var cnt = document.createElement('span');
+      cnt.className = 'unit-count';
+      cnt.innerHTML = '復習 <b>' + due + '</b> / ' + u.questions.length;
+      label.appendChild(cb);
+      label.appendChild(name);
+      label.appendChild(cnt);
+      list.appendChild(label);
+    });
+    updateBadge();
+  }
+
+  function buildTargets() {
+    if (!state.data) return [];
+    var cards = [];
+    state.data.units.forEach(function (u) {
+      if (!state.selectedUnits[u.name]) return;
+      u.questions.forEach(function (q) {
+        if (state.mode === 'all' || isDue(q)) cards.push({ unit: u.name, ref: q });
+      });
+    });
+    return cards;
+  }
+
+  function updateBadge() {
+    var n = buildTargets().length;
+    $('badge-count').textContent = n;
+    $('btn-start').disabled = n === 0;
+    $('btn-start').textContent = n === 0 && state.data ? (state.mode === 'due' ? '今日の復習はありません' : '問題がありません') : '学習開始';
+  }
+
+  function setupSeg(id, key) {
+    var seg = $(id);
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.classList.toggle('active', b.dataset.v === state[key]);
+      b.addEventListener('click', function () {
+        state[key] = b.dataset.v;
+        Array.prototype.forEach.call(seg.querySelectorAll('button'), function (x) {
+          x.classList.toggle('active', x === b);
+        });
+        updateBadge();
+        saveSettings();
+      });
+    });
+  }
+
+  // =====================================================================
+  // 学習画面
+  // =====================================================================
+  function startSession() {
+    var cards = buildTargets();
+    if (!cards.length) return;
+    if (state.order === 'random') shuffle(cards);
+    state.queue = cards.map(function (c) { return { unit: c.unit, ref: c.ref, retry: false }; });
+    state.pos = 0;
+    state.session = {
+      mode: state.mode,
+      unique: cards.length,
+      firstCorrect: 0,
+      wrongCount: 0,
+      answered: {},        // card key -> 初回回答済み
+      wrongCards: []
+    };
+    showView('study');
+    renderCard();
+  }
+
+  function cardKey(c) { return c.unit + '|' + c.ref.row; }
+
+  function renderCard() {
+    var c = state.queue[state.pos];
+    if (!c) { finishSession(); return; }
+    state.revealed = false;
+    var total = state.queue.length;
+    $('prog-text').textContent = (state.pos + 1) + ' / ' + total + '問';
+    var retries = total - state.session.unique;
+    $('prog-sub').textContent = retries > 0 ? '再出題 ' + retries + '問を含む' : '';
+    $('prog-bar').style.width = (state.pos / total * 100) + '%';
+
+    var labels = $('labels');
+    labels.innerHTML = '';
+    addLabel(labels, c.unit, '');
+    if (c.ref.tag) addLabel(labels, '回: ' + c.ref.tag, 'tag');
+    if (c.retry) addLabel(labels, '再出題', 'retry');
+
+    $('q-text').textContent = c.ref.q || '（問題文なし）';
+    $('a-text').textContent = c.ref.a || '（答えなし）';
+    $('answer-area').classList.add('hidden');
+    $('tap-hint').classList.remove('hidden');
+    $('btn-reveal').classList.remove('hidden');
+    $('judge').classList.add('hidden');
+  }
+
+  function addLabel(parent, text, cls) {
+    var s = document.createElement('span');
+    s.className = 'label' + (cls ? ' ' + cls : '');
+    s.textContent = text;
+    parent.appendChild(s);
+  }
+
+  function blurActive() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  function reveal() {
+    if (state.revealed) return;
+    blurActive();
+    state.revealed = true;
+    $('answer-area').classList.remove('hidden');
+    $('tap-hint').classList.add('hidden');
+    $('btn-reveal').classList.add('hidden');
+    $('judge').classList.remove('hidden');
+  }
+
+  function judge(correct) {
+    if (!state.revealed) return;
+    var c = state.queue[state.pos];
+    if (!c) return;
+    blurActive();
+    var k = cardKey(c);
+    var s = state.session;
+    if (!s.answered[k]) {
+      s.answered[k] = true;
+      if (correct) s.firstCorrect++;
+    }
+    if (!correct) {
+      s.wrongCount++;
+      if (!s.wrongCards.some(function (w) { return cardKey(w) === k; })) s.wrongCards.push(c);
+      state.queue.push({ unit: c.unit, ref: c.ref, retry: true });
+    }
+    applyResult(c, correct);   // メモリ更新＋送信キューへ（非同期）
+    state.pos++;
+    renderCard();              // 即時に次のカードへ
+  }
+
+  function finishSession() {
+    var s = state.session;
+    $('prog-bar').style.width = '100%';
+    $('done-title').textContent = s.mode === 'due' ? '今日の復習が完了しました！' : '全問演習が完了しました！';
+    $('done-rate').textContent = s.unique ? Math.round(s.firstCorrect / s.unique * 100) : 0;
+    $('done-cards').textContent = s.unique;
+    $('done-first').textContent = s.firstCorrect;
+    $('done-wrong').textContent = s.wrongCount;
+
+    var wl = $('wrong-list');
+    wl.innerHTML = '';
+    s.wrongCards.forEach(function (c) {
+      var li = document.createElement('li');
+      li.appendChild(document.createTextNode(c.ref.q + '\n→ '));
+      var a = document.createElement('span');
+      a.className = 'ans';
+      a.textContent = c.ref.a;
+      li.appendChild(a);
+      wl.appendChild(li);
+    });
+    $('wrong-wrap').classList.toggle('hidden', !s.wrongCards.length);
+    showView('done');
+    refreshDoneSaveStatus();
+    flush();
+  }
+
+  function refreshDoneSaveStatus() {
+    if ($('view-done').classList.contains('hidden')) return;
+    var n = pendingCount();
+    $('save-status').textContent = (n || inFlight) ? '結果をシートに保存中…（' + n + '件）' : '✓ 結果はシートに保存済みです';
+  }
+
+  function goHome() {
+    state.queue = [];
+    state.session = null;
+    showView('top');
+    renderUnits(); // 復習数バッジをメモリ上の最新状態で更新
+    flush();
+  }
+
+  // =====================================================================
+  // イベント
+  // =====================================================================
+  $('subject-select').addEventListener('change', function (e) { loadSubject(e.target.value); });
+  $('btn-reload').addEventListener('click', function () {
+    var id = $('subject-select').value;
+    if (id) loadSubject(id); else loadSubjects();
+  });
+  $('btn-all').addEventListener('click', function () {
+    if (!state.data) return;
+    state.data.units.forEach(function (u) { state.selectedUnits[u.name] = true; });
+    renderUnits(); saveSettings();
+  });
+  $('btn-none').addEventListener('click', function () {
+    state.selectedUnits = {};
+    renderUnits(); saveSettings();
+  });
+  $('btn-start').addEventListener('click', startSession);
+  $('card').addEventListener('click', function () {
+    // 答えのテキスト選択中はめくらない
+    if (window.getSelection && String(window.getSelection())) return;
+    reveal();
+  });
+  $('btn-reveal').addEventListener('click', reveal);
+  $('btn-wrong').addEventListener('click', function () { judge(false); });
+  $('btn-right').addEventListener('click', function () { judge(true); });
+  $('btn-home').addEventListener('click', goHome);
+  $('btn-quit').addEventListener('click', function () {
+    if (confirm('学習を中断してトップへ戻りますか？\n（ここまでの回答は保存されます）')) goHome();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if ($('view-study').classList.contains('hidden')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
+      e.preventDefault();
+      if (!state.revealed) reveal();
+    } else if (k === '1' || k === 'ArrowLeft') {
+      e.preventDefault();
+      judge(false);
+    } else if (k === '2' || k === 'ArrowRight') {
+      e.preventDefault();
+      judge(true);
+    }
+  });
+
+  // スペースキーでボタンが「押されて」しまうのを防ぐ
+  document.addEventListener('keyup', function (e) {
+    if (!$('view-study').classList.contains('hidden') && (e.key === ' ' || e.key === 'Spacebar')) e.preventDefault();
+  });
+
+  // =====================================================================
+  // 初期化
+  // =====================================================================
+  (function init() {
+    var saved = loadSettings();
+    if (saved.mode === 'due' || saved.mode === 'all') state.mode = saved.mode;
+    if (saved.order === 'random' || saved.order === 'sheet') state.order = saved.order;
+    setupSeg('seg-mode', 'mode');
+    setupSeg('seg-order', 'order');
+    loadSubjects();
+  })();
+})();
+</script>
+</body>
+</html>
