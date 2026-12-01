@@ -469,9 +469,14 @@
   // =====================================================================
   function pendingCount() { return Object.keys(pending).length; }
 
+  function persistPending() {
+    try { localStorage.setItem('srs-pending-v1', JSON.stringify(pending)); } catch (e) { /* 無視 */ }
+  }
+
   function updateSyncState() {
+    persistPending();
     var n = pendingCount();
-    $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : '');
+    $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : (refreshing ? '更新中…' : ''));
   }
 
   function enqueueSave(u) {
@@ -529,58 +534,74 @@
     if (pendingCount() || inFlight) { e.preventDefault(); e.returnValue = ''; }
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') flush();
+    if (document.visibilityState === 'hidden') { if (state.data) writeCache(state.data); flush(); }
   });
 
   // =====================================================================
   // トップ画面
   // =====================================================================
-  function loadSubjects() {
-    showLoading('教科一覧を読み込み中…');
-    return call('getSubjects').then(function (res) {
-      hideLoading();
-      state.today = res.today;
-      state.subjects = res.subjects || [];
-      var sel = $('subject-select');
-      sel.innerHTML = '';
-      var ph = document.createElement('option');
-      ph.value = '';
-      ph.textContent = state.subjects.length ? '教科を選択してください' : '教科が登録されていません';
-      sel.appendChild(ph);
-      state.subjects.forEach(function (s) {
-        var o = document.createElement('option');
-        o.value = s.id;
-        o.textContent = s.name;
-        sel.appendChild(o);
-      });
-      var saved = loadSettings();
-      if (saved.subjectId && state.subjects.some(function (s) { return s.id === saved.subjectId; })) {
-        sel.value = saved.subjectId;
-        return loadSubject(saved.subjectId);
-      }
-    }).catch(function (e) {
-      hideLoading();
-      toast('教科一覧の取得に失敗: ' + errMsg(e), { error: true, duration: 8000, actionLabel: '再試行', action: loadSubjects });
-    });
+  var CACHE_PREFIX = 'srs-cache-v1-';
+  var SUBJECTS_KEY = 'srs-subjects-v1';
+  var PENDING_KEY = 'srs-pending-v1';
+  var refreshing = false;
+  var deferredData = null;
+
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 容量超過などは無視 */ }
+  }
+  function writeCache(data) { if (data) writeJSON(CACHE_PREFIX + data.id, data); }
+
+  // 端末側の「今日」（日本時間）。キャッシュ表示時に使う
+  function localToday() {
+    try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date()); }
+    catch (e) { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   }
 
-  function loadSubject(id) {
-    if (!id) {
-      state.data = null;
-      state.selectedUnits = {};
-      renderUnits();
-      return Promise.resolve();
-    }
-    showLoading('問題データを読み込み中…');
-    // 未送信の結果があれば先に送ってから最新を読む
-    return flush().then(function () {
-      return call('getSubjectData', id);
-    }).then(function (data) {
-      hideLoading();
-      state.data = data;
-      state.today = data.today;
+  function setRefreshing(on) { refreshing = on; updateSyncState(); }
+
+  // 未送信の結果をサーバーから取ったデータに上書きして、表示が巻き戻らないようにする
+  function overlayPending(data) {
+    Object.keys(pending).forEach(function (k) {
+      var u = pending[k];
+      if (u.id !== data.id) return;
+      data.units.forEach(function (unit) {
+        if (unit.name !== u.sheet) return;
+        unit.questions.forEach(function (q) {
+          if (q.row === u.row && q.q === u.q) { q.next = u.next; q.streak = u.streak; q.interval = u.interval; }
+        });
+      });
+    });
+    return data;
+  }
+
+  function renderSubjectOptions(subjects, selectedId) {
+    var sel = $('subject-select');
+    sel.innerHTML = '';
+    var ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = subjects.length ? '教科を選択してください' : '教科が登録されていません';
+    sel.appendChild(ph);
+    subjects.forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name;
+      sel.appendChild(o);
+    });
+    if (selectedId && subjects.some(function (s) { return s.id === selectedId; })) sel.value = selectedId;
+  }
+
+  // データを画面に反映（学習中なら終わるまで保留）
+  function applyData(data, keepSelection) {
+    if (!$('view-study').classList.contains('hidden')) { deferredData = data; return; }
+    var sameSubject = state.data && state.data.id === data.id;
+    state.data = data;
+    state.today = data.today > localToday() ? data.today : localToday();
+    if (!(keepSelection && sameSubject)) {
       var saved = loadSettings();
-      var savedUnits = saved.units && saved.units[id];
+      var savedUnits = saved.units && saved.units[data.id];
       state.selectedUnits = {};
       data.units.forEach(function (u) {
         if (!savedUnits || savedUnits.indexOf(u.name) >= 0) state.selectedUnits[u.name] = true;
@@ -588,11 +609,78 @@
       if (!Object.keys(state.selectedUnits).length) {
         data.units.forEach(function (u) { state.selectedUnits[u.name] = true; });
       }
-      renderUnits();
-      saveSettings();
+    }
+    renderUnits();
+    writeCache(data);
+    saveSettings();
+  }
+
+  // 起動時：前回のデータを即表示 → 裏で「教科一覧＋前回の教科」を1回の通信で取得
+  function loadSubjects() {
+    var saved = loadSettings();
+    var cachedSubjects = readJSON(SUBJECTS_KEY);
+    var cached = saved.subjectId ? readJSON(CACHE_PREFIX + saved.subjectId) : null;
+
+    if (cachedSubjects) renderSubjectOptions(cachedSubjects, saved.subjectId);
+    if (cachedSubjects && cached) {
+      applyData(overlayPending(cached), false);
+      setRefreshing(true);
+    } else {
+      showLoading('読み込み中…');
+    }
+
+    return flush().then(function () {
+      return call('getInitialData', saved.subjectId || '');
+    }).then(function (res) {
+      hideLoading();
+      setRefreshing(false);
+      state.subjects = res.subjects || [];
+      writeJSON(SUBJECTS_KEY, state.subjects);
+      var current = $('subject-select').value || saved.subjectId;
+      renderSubjectOptions(state.subjects, current);
+      if (res.data && $('subject-select').value === res.data.id) {
+        applyData(overlayPending(res.data), true);
+      } else if (!$('subject-select').value) {
+        state.data = null;
+        renderUnits();
+      }
     }).catch(function (e) {
       hideLoading();
-      toast('問題データの取得に失敗: ' + errMsg(e), { error: true, duration: 8000, actionLabel: '再試行', action: function () { loadSubject(id); } });
+      setRefreshing(false);
+      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '読み込みに失敗: ') + errMsg(e),
+        { error: true, duration: 8000, actionLabel: '再試行', action: loadSubjects });
+    });
+  }
+
+  // 教科切替：キャッシュがあれば即表示 → 裏で最新を取得
+  function loadSubject(id) {
+    if (!id) {
+      state.data = null;
+      state.selectedUnits = {};
+      renderUnits();
+      saveSettings();
+      return Promise.resolve();
+    }
+    var cached = readJSON(CACHE_PREFIX + id);
+    if (cached) {
+      applyData(overlayPending(cached), false);
+      setRefreshing(true);
+    } else {
+      showLoading('問題データを読み込み中…');
+    }
+    // 未送信の結果があれば先に送ってから最新を読む
+    return flush().then(function () {
+      return call('getSubjectData', id);
+    }).then(function (data) {
+      hideLoading();
+      setRefreshing(false);
+      if ($('subject-select').value !== id) return; // 途中で別の教科に切り替えた
+      applyData(overlayPending(data), !!cached);
+    }).catch(function (e) {
+      hideLoading();
+      setRefreshing(false);
+      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '問題データの取得に失敗: ') + errMsg(e),
+        { error: true, duration: 8000, actionLabel: '再試行', action: function () { loadSubject(id); } });
     });
   }
 
@@ -781,6 +869,7 @@
     });
     $('wrong-wrap').classList.toggle('hidden', !s.wrongCards.length);
     showView('done');
+    writeCache(state.data);
     refreshDoneSaveStatus();
     flush();
   }
@@ -795,7 +884,8 @@
     state.queue = [];
     state.session = null;
     showView('top');
-    renderUnits(); // 復習数バッジをメモリ上の最新状態で更新
+    if (deferredData) { var d = deferredData; deferredData = null; applyData(overlayPending(d), true); }
+    else { renderUnits(); writeCache(state.data); } // 復習数バッジをメモリ上の最新状態で更新
     flush();
   }
 
@@ -858,6 +948,10 @@
     var saved = loadSettings();
     if (saved.mode === 'due' || saved.mode === 'all') state.mode = saved.mode;
     if (saved.order === 'random' || saved.order === 'sheet') state.order = saved.order;
+    var restored = readJSON(PENDING_KEY);
+    if (restored && typeof restored === 'object') {
+      Object.keys(restored).forEach(function (k) { pending[k] = restored[k]; pendingVer[k] = ++verCounter; });
+    }
     setupSeg('seg-mode', 'mode');
     setupSeg('seg-order', 'order');
     loadSubjects();

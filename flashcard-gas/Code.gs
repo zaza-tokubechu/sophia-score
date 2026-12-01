@@ -88,41 +88,62 @@ function getSubjects() {
 }
 
 /**
+ * 起動時に1回で「教科一覧」と「前回の教科の問題データ」をまとめて返します（通信1往復で済ませる）。
+ * @param {string} lastSubjectId 前回選んでいた教科のID（なければ空）
+ */
+function getInitialData(lastSubjectId) {
+  const subjects = readMasterList_(true);
+  const enabled = subjects.filter(function (s) { return s.enabled; });
+  let data = null;
+  if (lastSubjectId && enabled.some(function (s) { return s.id === lastSubjectId; })) {
+    try { data = buildSubjectData_(subjects.filter(function (s) { return s.id === lastSubjectId; })[0]); } catch (e) { data = null; }
+  }
+  return {
+    today: todayStr_(),
+    subjects: enabled.map(function (s) { return { id: s.id, name: s.name }; }),
+    data: data
+  };
+}
+
+/**
  * 教科の全単元・全問題を一括で返します。
  * 呼び出し時に各タブのD〜F列見出しを自動追加します。
  * @param {string} spreadsheetId
  */
 function getSubjectData(spreadsheetId) {
-  const subject = findSubject_(spreadsheetId);
+  return buildSubjectData_(findSubject_(spreadsheetId));
+}
+
+/**
+ * 高速化のため、各タブは getDataRange().getDisplayValues() の1回だけで読み込みます。
+ * D〜F列の見出しが無いタブだけ、初回に書き込み処理が走ります。
+ */
+function buildSubjectData_(subject) {
   const ss = SpreadsheetApp.openById(subject.id);
   const units = [];
 
   ss.getSheets().forEach(function (sh) {
-    if (!isQuestionSheet_(sh)) return;
-    const cols = ensureStateColumns_(sh);
-    const lastRow = sh.getLastRow();
+    const values = sh.getDataRange().getDisplayValues(); // 表示どおりの文字列（数字・年号の書式を保持）
+    if (!values.length || !isQuestionHeader_(values[0])) return;
+
+    let cols = findStateColumns_(values[0]);
+    if (!cols) cols = ensureStateColumns_(sh); // 初回のみ（見出し追加）
+
     const questions = [];
-
-    if (lastRow >= 2) {
-      const lastCol = sh.getLastColumn();
-      const range = sh.getRange(2, 1, lastRow - 1, lastCol);
-      const display = range.getDisplayValues(); // 表示どおりの文字列（数字・年号の書式を保持）
-      const raw = range.getValues();            // 状態列の判定用
-
-      for (let i = 0; i < display.length; i++) {
-        const q = display[i][0];
-        const a = display[i][1];
-        if (!String(q).trim() && !String(a).trim()) continue; // 空行はスキップ
-        questions.push({
-          row: i + 2,
-          q: q,
-          a: a,
-          tag: display[i][2] || '',
-          next: normalizeDate_(raw[i][cols.next - 1]),
-          streak: toInt_(raw[i][cols.streak - 1]),
-          interval: toInt_(raw[i][cols.interval - 1])
-        });
-      }
+    for (let i = 1; i < values.length; i++) {
+      const r = values[i];
+      const q = r[0] || '';
+      const a = r[1] || '';
+      if (!String(q).trim() && !String(a).trim()) continue; // 空行はスキップ
+      questions.push({
+        row: i + 1,
+        q: q,
+        a: a,
+        tag: r[2] || '',
+        next: normalizeDate_(r[cols.next - 1]),
+        streak: toInt_(r[cols.streak - 1]),
+        interval: toInt_(r[cols.interval - 1])
+      });
     }
     units.push({ name: sh.getName(), questions: questions });
   });
@@ -226,8 +247,9 @@ function readMasterList_(includeDisabled) {
     const name = String(r[0]).trim();
     const id = extractSpreadsheetId_(r[1]);
     if (!name || !id) return;
-    if (!includeDisabled && !isEnabled_(r[2])) return;
-    list.push({ name: name, id: id });
+    const enabled = isEnabled_(r[2]);
+    if (!includeDisabled && !enabled) return;
+    list.push({ name: name, id: id, enabled: enabled });
   });
   return list;
 }
@@ -263,10 +285,20 @@ function extractSpreadsheetId_(input) {
  */
 function isQuestionSheet_(sh) {
   if (sh.getLastRow() < 1 || sh.getLastColumn() < 1) return false;
-  const head = sh.getRange(1, 1, 1, Math.max(2, Math.min(sh.getLastColumn(), 3))).getDisplayValues()[0];
+  return isQuestionHeader_(sh.getRange(1, 1, 1, Math.max(2, Math.min(sh.getLastColumn(), 3))).getDisplayValues()[0]);
+}
+
+function isQuestionHeader_(head) {
   const a = String(head[0] || '').trim();
   const b = String(head[1] || '').trim();
   return a === HEADER_QUESTION || a.indexOf('問題') >= 0 || b.indexOf('答') >= 0;
+}
+
+/** 見出し行から復習管理列を探します。3つ揃っていなければ null。 */
+function findStateColumns_(head) {
+  const h = head.map(function (v) { return String(v).trim(); });
+  const c = STATE_HEADERS.map(function (name) { return h.indexOf(name) + 1; });
+  return c.every(function (x) { return x > 0; }) ? { next: c[0], streak: c[1], interval: c[2] } : null;
 }
 
 /**
