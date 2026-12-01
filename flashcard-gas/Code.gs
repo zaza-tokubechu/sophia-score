@@ -18,7 +18,11 @@ const HEADER_TAG = '回';
 const HEADER_NEXT = '次回出題日';
 const HEADER_STREAK = '連続正解数';
 const HEADER_INTERVAL = '間隔(日)';
-const STATE_HEADERS = [HEADER_NEXT, HEADER_STREAK, HEADER_INTERVAL];
+const HEADER_WRONG = '不正解回数';
+const HEADER_FLAG = '要修正';
+// D〜H列に置く復習管理列（無ければ自動追加）
+const STATE_HEADERS = [HEADER_NEXT, HEADER_STREAK, HEADER_INTERVAL, HEADER_WRONG, HEADER_FLAG];
+const LOG_SHEET_NAME = '学習記録';
 
 // ===================== Webアプリ入口 =====================
 function doGet() {
@@ -33,7 +37,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('一問一答')
     .addItem('「教科一覧」シートを作成/確認', 'setupMasterSheet')
-    .addItem('全教科の復習管理列(D〜F)を一括追加', 'ensureAllSubjectHeaders')
+    .addItem('全教科の復習管理列(D〜H)を一括追加', 'ensureAllSubjectHeaders')
     .addToUi();
 }
 
@@ -142,7 +146,9 @@ function buildSubjectData_(subject) {
         tag: r[2] || '',
         next: normalizeDate_(r[cols.next - 1]),
         streak: toInt_(r[cols.streak - 1]),
-        interval: toInt_(r[cols.interval - 1])
+        interval: toInt_(r[cols.interval - 1]),
+        wrong: toInt_(r[cols.wrong - 1]),
+        flag: String(r[cols.flag - 1] || '').trim() !== ''
       });
     }
     units.push({ name: sh.getName(), questions: questions });
@@ -158,13 +164,16 @@ function buildSubjectData_(subject) {
 
 /**
  * 学習結果をまとめて書き込みます（フロントエンドからバッチ送信）。
- * @param {Array<{id:string, sheet:string, row:number, q:string, next:string, streak:number, interval:number}>} updates
+ * @param {Array<{id:string, sheet:string, row:number, q:string, next:string, streak:number, interval:number, wrong:number, flag:boolean}>} updates
+ * @param {Array<{date:string, id:string, answered:number, correct:number}>} logs 学習記録（日付×教科ごとの回答数の増分）
  */
-function saveResults(updates) {
-  if (!Array.isArray(updates) || updates.length === 0) return { ok: true, saved: 0, skipped: [] };
+function saveResults(updates, logs) {
+  updates = Array.isArray(updates) ? updates : [];
+  logs = Array.isArray(logs) ? logs : [];
+  if (updates.length === 0 && logs.length === 0) return { ok: true, saved: 0, skipped: [] };
 
   const allowed = {};
-  readMasterList_(true).forEach(function (s) { allowed[s.id] = true; });
+  readMasterList_(true).forEach(function (s) { allowed[s.id] = s.name; });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -211,19 +220,27 @@ function saveResults(updates) {
         const next = /^\d{4}-\d{2}-\d{2}$/.test(String(u.next)) ? String(u.next) : todayStr_();
         const streak = toInt_(u.streak);
         const interval = toInt_(u.interval);
+        const wrong = toInt_(u.wrong);
+        const flag = u.flag ? '✓' : '';
 
-        if (cols.streak === cols.next + 1 && cols.interval === cols.next + 2) {
-          const r = sh.getRange(row, cols.next, 1, 3);
-          r.setNumberFormats([['@', '0', '0']]);
-          r.setValues([[next, streak, interval]]);
+        const contiguous = cols.streak === cols.next + 1 && cols.interval === cols.next + 2 &&
+          cols.wrong === cols.next + 3 && cols.flag === cols.next + 4;
+        if (contiguous) {
+          const r = sh.getRange(row, cols.next, 1, 5);
+          r.setNumberFormats([['@', '0', '0', '0', '@']]);
+          r.setValues([[next, streak, interval, wrong, flag]]);
         } else {
           sh.getRange(row, cols.next).setNumberFormat('@').setValue(next);
           sh.getRange(row, cols.streak).setValue(streak);
           sh.getRange(row, cols.interval).setValue(interval);
+          sh.getRange(row, cols.wrong).setValue(wrong);
+          sh.getRange(row, cols.flag).setNumberFormat('@').setValue(flag);
         }
         saved++;
       });
     });
+
+    if (logs.length) writeLogs_(logs, allowed);
 
     SpreadsheetApp.flush();
     return { ok: true, saved: saved, skipped: skipped };
@@ -232,7 +249,79 @@ function saveResults(updates) {
   }
 }
 
+/**
+ * 学習記録（直近120日分）を返します。
+ * @return {{today:string, rows:Array<{date:string, name:string, answered:number, correct:number}>}}
+ */
+function getStats() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG_SHEET_NAME);
+  const rows = [];
+  const today = todayStr_();
+  if (sh && sh.getLastRow() >= 2) {
+    const from = shiftDate_(today, -120);
+    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().forEach(function (r) {
+      const d = normalizeDate_(r[0]);
+      if (!d || d < from) return;
+      rows.push({ date: d, name: r[1], answered: toInt_(r[2]), correct: toInt_(r[3]) });
+    });
+  }
+  return { today: today, rows: rows };
+}
+
 // ===================== 内部関数 =====================
+
+/** 管理用スプレッドシートの「学習記録」シートに、日付×教科ごとの回答数を加算します。 */
+function writeLogs_(logs, allowed) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(LOG_SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(LOG_SHEET_NAME);
+    sh.getRange(1, 1, 1, 4).setValues([['日付', '教科', '回答数', '正解数']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@');
+  }
+  const lastRow = sh.getLastRow();
+  const data = lastRow >= 2 ? sh.getRange(2, 1, lastRow - 1, 4).getDisplayValues() : [];
+  const index = {};
+  data.forEach(function (r, i) { index[normalizeDate_(r[0]) + '\u0000' + r[1]] = i; });
+
+  const appends = [];
+  logs.forEach(function (l) {
+    const name = allowed[l.id];
+    const date = normalizeDate_(l.date);
+    if (!name || !date) return;
+    const key = date + '\u0000' + name;
+    const add = toSignedInt_(l.answered);
+    const addC = toSignedInt_(l.correct);
+    if (index[key] !== undefined) {
+      const r = data[index[key]];
+      r[2] = Math.max(0, toInt_(r[2]) + add);
+      r[3] = Math.max(0, toInt_(r[3]) + addC);
+      sh.getRange(index[key] + 2, 3, 1, 2).setValues([[r[2], r[3]]]);
+    } else {
+      const row = [date, name, Math.max(0, add), Math.max(0, addC)];
+      index[key] = data.length;
+      data.push(row);
+      appends.push(row);
+    }
+  });
+  if (appends.length) {
+    const start = sh.getLastRow() + 1;
+    sh.getRange(start, 1, appends.length, 1).setNumberFormat('@');
+    sh.getRange(start, 1, appends.length, 4).setValues(appends);
+  }
+}
+
+function shiftDate_(ymd, days) {
+  const p = ymd.split('-');
+  const d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + days));
+  return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+}
+
+function toSignedInt_(v) {
+  const n = parseInt(v, 10);
+  return isNaN(n) ? 0 : n;
+}
 
 /** 管理シートから教科一覧を読み込みます。includeDisabled=true で無効な教科も含めます。 */
 function readMasterList_(includeDisabled) {
@@ -298,7 +387,7 @@ function isQuestionHeader_(head) {
 function findStateColumns_(head) {
   const h = head.map(function (v) { return String(v).trim(); });
   const c = STATE_HEADERS.map(function (name) { return h.indexOf(name) + 1; });
-  return c.every(function (x) { return x > 0; }) ? { next: c[0], streak: c[1], interval: c[2] } : null;
+  return c.every(function (x) { return x > 0; }) ? colsObj_(c) : null;
 }
 
 /**
@@ -316,14 +405,14 @@ function ensureStateColumns_(sh) {
   });
 
   if (found.every(function (c) { return c > 0; })) {
-    return { next: found[0], streak: found[1], interval: found[2] };
+    return colsObj_(found);
   }
 
   const cols = [];
   let appendAt = lastCol + 1;
   STATE_HEADERS.forEach(function (h, i) {
     if (found[i] > 0) { cols.push(found[i]); return; }
-    const preferred = 4 + i; // D, E, F
+    const preferred = 4 + i; // D, E, F, G, H
     const preferredFree = !header[preferred - 1] && cols.indexOf(preferred) < 0 && isColumnEmpty_(sh, preferred);
     let col;
     if (preferredFree) {
@@ -334,13 +423,17 @@ function ensureStateColumns_(sh) {
     }
     if (col > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), col - sh.getMaxColumns());
     sh.getRange(1, col).setValue(h).setFontWeight('bold');
-    if (h === HEADER_NEXT) {
+    if (h === HEADER_NEXT || h === HEADER_FLAG) {
       // 日付の自動変換を防ぐため、次回出題日の列は書式なしテキストに
       sh.getRange(2, col, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
     }
     cols.push(col);
   });
-  return { next: cols[0], streak: cols[1], interval: cols[2] };
+  return colsObj_(cols);
+}
+
+function colsObj_(c) {
+  return { next: c[0], streak: c[1], interval: c[2], wrong: c[3], flag: c[4] };
 }
 
 function isColumnEmpty_(sh, col) {

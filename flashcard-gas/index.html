@@ -251,6 +251,76 @@
       border: 4px solid var(--slate-light); border-top-color: var(--slate); animation: spin .8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===================== 追加機能 ===================== */
+    .bar-btn.icon { font-size: 15px; padding: 6px 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 600;
+      background: #fff; color: var(--slate-dark); border: 1.5px solid var(--beige-dark);
+    }
+    .chip.active { background: var(--slate); color: #fff; border-color: var(--slate); }
+    .seg.wrap { flex-wrap: wrap; }
+    .seg.wrap button { min-width: 56px; }
+    .opt-grid .full { grid-column: 1 / -1; }
+    .start-sub { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; min-height: 1.2em; }
+
+    .study-tools { display: flex; gap: 8px; align-items: center; }
+    .tool-btn {
+      font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: var(--slate-light); color: var(--slate-dark);
+    }
+    .tool-btn.flagged { background: var(--red); color: #fff; }
+    .label.weak { background: #F6E6EC; color: var(--red-dark); }
+    .label.flag { background: var(--red); color: #fff; }
+
+    .answer-input-wrap { margin-top: 14px; }
+    .answer-input {
+      width: 100%; padding: 12px 14px; font-size: 17px; border-radius: 12px; resize: none;
+      border: 2px solid var(--beige-dark); background: #fff; color: var(--ink); font-family: inherit;
+    }
+    .answer-input:focus { outline: none; border-color: var(--slate); }
+    .typed { margin-top: 12px; font-size: 15px; padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; word-break: break-word; }
+    .typed.ok { background: #E2F0F8; color: var(--slate-dark); }
+    .typed.ng { background: #F6E6EC; color: var(--red-dark); }
+    .typed b { display: block; font-size: 12px; margin-bottom: 2px; }
+    .judge button.suggest { outline: 3px solid var(--pearl); outline-offset: 3px; }
+
+    .done-actions { display: flex; flex-direction: column; gap: 10px; }
+    .btn-ghost {
+      width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 15px;
+      background: var(--slate-light); color: var(--slate-dark);
+    }
+
+    /* ---------- 学習記録 ---------- */
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi { background: var(--beige); border-radius: 12px; padding: 12px 6px; text-align: center; }
+    .kpi .v { font-size: 26px; font-weight: 800; color: var(--slate-dark); line-height: 1.1; }
+    .kpi .v small { font-size: 13px; font-weight: 700; }
+    .kpi .k { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; padding-top: 18px; }
+    .week .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; position: relative; }
+    .week .bar { width: 70%; max-width: 30px; background: var(--slate); border-radius: 4px 4px 0 0; min-height: 0; }
+    .week .bar.zero { background: transparent; }
+    .week .val { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+    .week .day { font-size: 11px; color: var(--muted); margin-top: 6px; border-top: 1px solid var(--beige-dark); width: 100%; text-align: center; padding-top: 4px; }
+    .week .col.today .day { color: var(--slate-dark); font-weight: 700; }
+    .mastery-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .mastery-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+    .m-row { margin-bottom: 12px; }
+    .m-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; margin-bottom: 4px; }
+    .m-head .n { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .m-bar { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; background: transparent; }
+    .m-bar span { display: block; height: 100%; }
+    .m-bar span:first-child { border-radius: 4px 0 0 4px; }
+    .m-bar span:last-child { border-radius: 0 4px 4px 0; }
+    .m-bar span:only-child { border-radius: 4px; }
+    .c-mastered { background: #3D6C8F; }
+    .c-learning { background: #6A9BB9; }
+    .c-new { background: #B5D0E2; }
+    .m-detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .subj-list { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    .subj-list div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--beige-dark); padding: 4px 0; }
   </style>
 </head>
 <body>
@@ -258,7 +328,9 @@
     <h1 id="bar-title">一問一答 復習</h1>
     <div style="display:flex;align-items:center;gap:8px;">
       <span id="sync-state" class="sync-dot"></span>
+      <button id="btn-stats" class="bar-btn icon" type="button" title="学習記録">📊 記録</button>
       <button id="btn-quit" class="bar-btn hidden" type="button">中断</button>
+      <button id="btn-stats-back" class="bar-btn hidden" type="button">戻る</button>
     </div>
   </header>
 
@@ -290,12 +362,18 @@
       </div>
     </section>
 
+    <section class="panel hidden" id="tag-panel">
+      <h2>回で絞り込む <span style="font-weight:500;color:var(--muted);letter-spacing:0">（複数選択可）</span></h2>
+      <div class="chips" id="tag-list"></div>
+    </section>
+
     <section class="panel opt-grid">
-      <div>
+      <div class="full">
         <h2>モード</h2>
         <div class="seg" id="seg-mode">
           <button type="button" data-v="due" class="active">今日の復習</button>
           <button type="button" data-v="all">全問演習</button>
+          <button type="button" data-v="weak">苦手</button>
         </div>
       </div>
       <div>
@@ -305,12 +383,30 @@
           <button type="button" data-v="sheet">シート順</button>
         </div>
       </div>
+      <div>
+        <h2>解答方法</h2>
+        <div class="seg" id="seg-answer">
+          <button type="button" data-v="tap" class="active">見て判定</button>
+          <button type="button" data-v="type">入力する</button>
+        </div>
+      </div>
+      <div class="full">
+        <h2>1回の出題数</h2>
+        <div class="seg wrap" id="seg-limit">
+          <button type="button" data-v="0" class="active">全部</button>
+          <button type="button" data-v="10">10</button>
+          <button type="button" data-v="20">20</button>
+          <button type="button" data-v="30">30</button>
+          <button type="button" data-v="50">50</button>
+        </div>
+      </div>
     </section>
 
     <section class="start-row">
       <span class="badge" title="出題される問題数"><span class="num" id="badge-count">0</span><span class="unit">問</span></span>
       <button id="btn-start" class="btn-primary" type="button" disabled>学習開始</button>
     </section>
+    <div class="start-sub" id="start-sub"></div>
   </main>
 
   <!-- ================= 学習画面 ================= -->
@@ -318,7 +414,11 @@
     <div class="study-top">
       <div class="progress-meta">
         <span class="count" id="prog-text">0 / 0問</span>
-        <span id="prog-sub"></span>
+        <span class="study-tools">
+          <span id="prog-sub"></span>
+          <button id="btn-undo" class="tool-btn" type="button" title="直前の回答を取り消す（Zキー）" disabled>↶ 戻す</button>
+          <button id="btn-flag" class="tool-btn" type="button" title="答えの間違いなどを記録（Fキー）">⚑ 要修正</button>
+        </span>
       </div>
       <div class="progress"><div id="prog-bar"></div></div>
       <div class="labels" id="labels"></div>
@@ -330,8 +430,13 @@
         <hr class="divider">
         <div class="a-label">ANSWER</div>
         <div class="a" id="a-text"></div>
+        <div class="typed hidden" id="typed-result"></div>
       </div>
       <div class="tap-hint" id="tap-hint">タップ / スペースキーで答えを表示</div>
+    </div>
+
+    <div class="answer-input-wrap hidden" id="answer-input-wrap">
+      <textarea id="answer-input" class="answer-input" rows="1" placeholder="答えを入力（Enterで答え合わせ）" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     </div>
 
     <div class="actions">
@@ -340,7 +445,7 @@
         <button id="btn-wrong" class="btn-wrong" type="button">不正解<small>もう一度</small></button>
         <button id="btn-right" class="btn-right" type="button">正解<small>覚えた</small></button>
       </div>
-      <div class="kbd-hint">Space: 答え ／ 1・←: 不正解 ／ 2・→: 正解</div>
+      <div class="kbd-hint" id="kbd-hint">Space: 答え ／ 1・←: 不正解 ／ 2・→: 正解 ／ Z: 戻す ／ F: 要修正</div>
     </div>
   </main>
 
@@ -357,11 +462,47 @@
         <div class="stat"><div class="v" id="done-wrong">0</div><div class="k">不正解回数</div></div>
       </div>
       <div class="save-status" id="save-status"></div>
-      <button id="btn-home" class="btn-primary" type="button" style="width:100%">トップへ戻る</button>
+      <div class="done-actions">
+        <button id="btn-home" class="btn-primary" type="button" style="width:100%">トップへ戻る</button>
+        <button id="btn-undo-done" class="btn-ghost hidden" type="button">↶ 最後の回答を取り消す</button>
+      </div>
       <details class="wrong-list hidden" id="wrong-wrap">
         <summary>間違えた問題を確認する</summary>
         <ol id="wrong-list"></ol>
       </details>
+      <details class="wrong-list hidden" id="flag-wrap">
+        <summary>「要修正」にした問題</summary>
+        <ol id="flag-list"></ol>
+      </details>
+    </section>
+  </main>
+
+  <!-- ================= 学習記録 ================= -->
+  <main id="view-stats" class="hidden">
+    <section class="panel">
+      <h2>学習記録</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="st-streak">0<small>日</small></div><div class="k">連続学習</div></div>
+        <div class="kpi"><div class="v" id="st-today">0<small>問</small></div><div class="k">今日の回答</div></div>
+        <div class="kpi"><div class="v" id="st-rate">-</div><div class="k">今日の正答率</div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>直近7日の回答数</h2>
+      <div class="week" id="st-week" role="img" aria-label="直近7日の回答数"></div>
+    </section>
+    <section class="panel">
+      <h2 id="st-mastery-title">単元ごとの習熟度</h2>
+      <div class="mastery-legend">
+        <span><i class="c-mastered"></i>覚えた（3回連続正解）</span>
+        <span><i class="c-learning"></i>学習中</span>
+        <span><i class="c-new"></i>未学習</span>
+      </div>
+      <div id="st-mastery"><div class="empty-note">トップで教科を選ぶと表示されます</div></div>
+    </section>
+    <section class="panel">
+      <h2>直近30日の教科別回答数</h2>
+      <div class="subj-list" id="st-subjects"><div class="empty-note">記録はまだありません</div></div>
     </section>
   </main>
 
@@ -376,28 +517,43 @@
   // 状態
   // =====================================================================
   var STORE_KEY = 'srs-flashcard-settings-v1';
+  var CACHE_PREFIX = 'srs-cache-v2-';
+  var SUBJECTS_KEY = 'srs-subjects-v1';
+  var PENDING_KEY = 'srs-pending-v2';
+  var NO_TAG = '\u0000none';
+
   var state = {
     today: '',
     subjects: [],
     data: null,            // getSubjectData の結果（現在の教科）
     selectedUnits: {},     // unitName -> true
-    mode: 'due',           // due | all
+    selectedTags: {},      // tag -> true（空なら全部）
+    mode: 'due',           // due | all | weak
     order: 'random',       // random | sheet
+    answerMode: 'tap',     // tap | type
+    limit: 0,              // 0 = 全部
     // セッション
-    queue: [],             // 出題キュー（カード参照）
+    queue: [],
     pos: 0,
     revealed: false,
-    session: null
+    typedMatch: null,
+    session: null,
+    history: []
   };
 
   // 送信キュー（同じ問題は最新状態で上書き）
   var pending = {};        // key -> update
   var pendingVer = {};     // key -> version
+  var pendingLog = {};     // date|id -> {date,id,answered,correct}
   var verCounter = 0;
   var inFlight = false;
   var flushPromise = null;
   var flushTimer = null;
   var retryDelay = 0;
+  var refreshing = false;
+  var doneFlash = false;
+  var doneFlashTimer = null;
+  var deferredData = null;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -455,29 +611,53 @@
     return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
   }
 
-  function isDue(q) { return !q.next || q.next <= state.today; }
-
-  function loadSettings() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  // 端末側の「今日」（日本時間）
+  function localToday() {
+    try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date()); }
+    catch (e) { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   }
+
+  function isDue(q) { return !q.next || q.next <= state.today; }
+  function tagKey(q) { return q.tag ? q.tag : NO_TAG; }
+
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 容量超過などは無視 */ }
+  }
+  function writeCache(data) { if (data) writeJSON(CACHE_PREFIX + data.id, data); }
+
+  function loadSettings() { return readJSON(STORE_KEY) || {}; }
   function saveSettings() {
-    try {
-      var s = loadSettings();
-      s.subjectId = state.data ? state.data.id : s.subjectId;
-      s.mode = state.mode;
-      s.order = state.order;
-      s.units = s.units || {};
-      if (state.data) s.units[state.data.id] = Object.keys(state.selectedUnits);
-      localStorage.setItem(STORE_KEY, JSON.stringify(s));
-    } catch (e) { /* 保存不可環境では無視 */ }
+    var s = loadSettings();
+    s.subjectId = state.data ? state.data.id : s.subjectId;
+    s.mode = state.mode;
+    s.order = state.order;
+    s.answerMode = state.answerMode;
+    s.limit = state.limit;
+    s.units = s.units || {};
+    s.tags = s.tags || {};
+    if (state.data) {
+      s.units[state.data.id] = Object.keys(state.selectedUnits);
+      s.tags[state.data.id] = Object.keys(state.selectedTags);
+    }
+    writeJSON(STORE_KEY, s);
   }
 
   function showView(name) {
-    ['top', 'study', 'done'].forEach(function (v) {
+    ['top', 'study', 'done', 'stats'].forEach(function (v) {
       $('view-' + v).classList.toggle('hidden', v !== name);
     });
     $('btn-quit').classList.toggle('hidden', name !== 'study');
+    $('btn-stats').classList.toggle('hidden', name !== 'top');
+    $('btn-stats-back').classList.toggle('hidden', name !== 'stats');
     window.scrollTo(0, 0);
+  }
+  function currentView() {
+    var v = ['top', 'study', 'done', 'stats'];
+    for (var i = 0; i < v.length; i++) if (!$('view-' + v[i]).classList.contains('hidden')) return v[i];
+    return 'top';
   }
 
   // =====================================================================
@@ -490,6 +670,10 @@
     return Math.min(Math.max(prevInterval, 1) * 2, 60);
   }
 
+  function snapshot(q) {
+    return { next: q.next, streak: q.streak, interval: q.interval, wrong: q.wrong || 0 };
+  }
+
   function applyResult(card, correct) {
     var q = card.ref;
     if (correct) {
@@ -500,16 +684,9 @@
       q.streak = 0;
       q.interval = 0;
       q.next = state.today;
+      q.wrong = (q.wrong || 0) + 1;
     }
-    enqueueSave({
-      id: state.data.id,
-      sheet: card.unit,
-      row: q.row,
-      q: q.q,
-      next: q.next,
-      streak: q.streak,
-      interval: q.interval
-    });
+    enqueueSave(card);
   }
 
   // =====================================================================
@@ -518,7 +695,7 @@
   function pendingCount() { return Object.keys(pending).length; }
 
   function persistPending() {
-    try { localStorage.setItem('srs-pending-v1', JSON.stringify(pending)); } catch (e) { /* 無視 */ }
+    writeJSON(PENDING_KEY, { updates: pending, logs: pendingLog });
   }
 
   function updateSyncState() {
@@ -527,12 +704,35 @@
     $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : (refreshing ? '更新中…' : (doneFlash ? '✓ 更新完了' : '')));
   }
 
-  function enqueueSave(u) {
+  // ok=true のときは「✓ 更新完了」を2.5秒だけ表示
+  function setRefreshing(on, ok) {
+    refreshing = on;
+    clearTimeout(doneFlashTimer);
+    doneFlash = !on && !!ok;
+    if (doneFlash) doneFlashTimer = setTimeout(function () { doneFlash = false; updateSyncState(); }, 2500);
+    updateSyncState();
+  }
+
+  function enqueueSave(card) {
+    var q = card.ref;
+    var u = {
+      id: state.data.id, sheet: card.unit, row: q.row, q: q.q,
+      next: q.next, streak: q.streak, interval: q.interval, wrong: q.wrong || 0, flag: !!q.flag
+    };
     var key = u.id + '|' + u.sheet + '|' + u.row;
     pending[key] = u;
     pendingVer[key] = ++verCounter;
     updateSyncState();
     scheduleFlush(pendingCount() >= 8 ? 0 : 1500);
+  }
+
+  function addLog(answered, correct) {
+    var key = state.today + '|' + state.data.id;
+    var l = pendingLog[key] || (pendingLog[key] = { date: state.today, id: state.data.id, answered: 0, correct: 0 });
+    l.answered += answered;
+    l.correct += correct;
+    if (!l.answered && !l.correct) delete pendingLog[key];
+    persistPending();
   }
 
   function scheduleFlush(delay) {
@@ -544,24 +744,36 @@
     clearTimeout(flushTimer);
     if (inFlight) return flushPromise;
     var keys = Object.keys(pending);
-    if (!keys.length) { updateSyncState(); return Promise.resolve(true); }
+    var logKeys = Object.keys(pendingLog);
+    if (!keys.length && !logKeys.length) { updateSyncState(); return Promise.resolve(true); }
 
     var sentVer = {};
     var batch = keys.map(function (k) { sentVer[k] = pendingVer[k]; return pending[k]; });
+    var sentLogs = logKeys.map(function (k) {
+      var l = pendingLog[k];
+      return { key: k, date: l.date, id: l.id, answered: l.answered, correct: l.correct };
+    });
     inFlight = true;
     updateSyncState();
 
-    flushPromise = call('saveResults', batch).then(function (res) {
+    flushPromise = call('saveResults', batch, sentLogs).then(function (res) {
       inFlight = false;
       retryDelay = 0;
       keys.forEach(function (k) {
         if (pendingVer[k] === sentVer[k]) { delete pending[k]; delete pendingVer[k]; }
       });
+      sentLogs.forEach(function (s) {
+        var l = pendingLog[s.key];
+        if (!l) return;
+        l.answered -= s.answered;
+        l.correct -= s.correct;
+        if (!l.answered && !l.correct) delete pendingLog[s.key];
+      });
       if (res && res.skipped && res.skipped.length) {
         toast('シート上で見つからず保存できなかった問題: ' + res.skipped.length + '件', { error: true, duration: 6000 });
       }
       updateSyncState();
-      if (pendingCount()) scheduleFlush(800);
+      if (pendingCount() || Object.keys(pendingLog).length) scheduleFlush(800);
       refreshDoneSaveStatus();
       return true;
     }).catch(function (e) {
@@ -586,38 +798,8 @@
   });
 
   // =====================================================================
-  // トップ画面
+  // データ読み込み
   // =====================================================================
-  var CACHE_PREFIX = 'srs-cache-v1-';
-  var SUBJECTS_KEY = 'srs-subjects-v1';
-  var PENDING_KEY = 'srs-pending-v1';
-  var refreshing = false;
-  var deferredData = null;
-
-  function readJSON(key) {
-    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
-  }
-  function writeJSON(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* 容量超過などは無視 */ }
-  }
-  function writeCache(data) { if (data) writeJSON(CACHE_PREFIX + data.id, data); }
-
-  // 端末側の「今日」（日本時間）。キャッシュ表示時に使う
-  function localToday() {
-    try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date()); }
-    catch (e) { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  }
-
-  var doneFlashTimer = null;
-  var doneFlash = false;
-  // ok=true のときは「✓ 更新完了」を2.5秒だけ表示
-  function setRefreshing(on, ok) {
-    refreshing = on;
-    clearTimeout(doneFlashTimer);
-    doneFlash = !on && !!ok;
-    if (doneFlash) doneFlashTimer = setTimeout(function () { doneFlash = false; updateSyncState(); }, 2500);
-    updateSyncState();
-  }
 
   // 未送信の結果をサーバーから取ったデータに上書きして、表示が巻き戻らないようにする
   function overlayPending(data) {
@@ -627,11 +809,129 @@
       data.units.forEach(function (unit) {
         if (unit.name !== u.sheet) return;
         unit.questions.forEach(function (q) {
-          if (q.row === u.row && q.q === u.q) { q.next = u.next; q.streak = u.streak; q.interval = u.interval; }
+          if (q.row === u.row && q.q === u.q) {
+            q.next = u.next; q.streak = u.streak; q.interval = u.interval; q.wrong = u.wrong; q.flag = u.flag;
+          }
         });
       });
     });
     return data;
+  }
+
+  // データを画面に反映（学習中なら終わるまで保留）
+  function applyData(data, keepSelection) {
+    var v = currentView();
+    if (v === 'study' || v === 'done') { deferredData = data; return; }
+    var sameSubject = state.data && state.data.id === data.id;
+    state.data = data;
+    state.today = data.today > localToday() ? data.today : localToday();
+    if (!(keepSelection && sameSubject)) {
+      var saved = loadSettings();
+      var savedUnits = saved.units && saved.units[data.id];
+      var savedTags = saved.tags && saved.tags[data.id];
+      state.selectedUnits = {};
+      data.units.forEach(function (u) {
+        if (!savedUnits || savedUnits.indexOf(u.name) >= 0) state.selectedUnits[u.name] = true;
+      });
+      if (!Object.keys(state.selectedUnits).length) {
+        data.units.forEach(function (u) { state.selectedUnits[u.name] = true; });
+      }
+      state.selectedTags = {};
+      (savedTags || []).forEach(function (t) { state.selectedTags[t] = true; });
+    }
+    renderUnits();
+    writeCache(data);
+    saveSettings();
+    if (v === 'stats') renderMastery();
+  }
+
+  // 起動時：前回のデータを即表示 → 裏で「教科一覧＋前回の教科」を1回の通信で取得
+  function loadSubjects() {
+    var saved = loadSettings();
+    var cachedSubjects = readJSON(SUBJECTS_KEY);
+    var cached = saved.subjectId ? readJSON(CACHE_PREFIX + saved.subjectId) : null;
+
+    if (cachedSubjects) renderSubjectOptions(cachedSubjects, saved.subjectId);
+    if (cachedSubjects && cached) {
+      applyData(overlayPending(cached), false);
+      setRefreshing(true);
+    } else {
+      showLoading('読み込み中…');
+    }
+
+    return flush().then(function () {
+      return call('getInitialData', saved.subjectId || '');
+    }).then(function (res) {
+      hideLoading();
+      setRefreshing(false, true);
+      state.subjects = res.subjects || [];
+      writeJSON(SUBJECTS_KEY, state.subjects);
+      var current = $('subject-select').value || saved.subjectId;
+      renderSubjectOptions(state.subjects, current);
+      if (res.data && $('subject-select').value === res.data.id) {
+        applyData(overlayPending(res.data), true);
+      } else if (!$('subject-select').value) {
+        state.data = null;
+        renderUnits();
+      }
+    }).catch(function (e) {
+      hideLoading();
+      setRefreshing(false);
+      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '読み込みに失敗: ') + errMsg(e),
+        { error: true, duration: 8000, actionLabel: '再試行', action: loadSubjects });
+    });
+  }
+
+  // 教科切替：キャッシュがあれば即表示 → 裏で最新を取得
+  function loadSubject(id) {
+    if (!id) {
+      state.data = null;
+      state.selectedUnits = {};
+      state.selectedTags = {};
+      renderUnits();
+      saveSettings();
+      return Promise.resolve();
+    }
+    var cached = readJSON(CACHE_PREFIX + id);
+    if (cached) {
+      applyData(overlayPending(cached), false);
+      setRefreshing(true);
+    } else {
+      showLoading('問題データを読み込み中…');
+    }
+    return flush().then(function () {
+      return call('getSubjectData', id);
+    }).then(function (data) {
+      hideLoading();
+      setRefreshing(false, true);
+      if ($('subject-select').value !== id) return; // 途中で別の教科に切り替えた
+      applyData(overlayPending(data), !!cached);
+    }).catch(function (e) {
+      hideLoading();
+      setRefreshing(false);
+      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '問題データの取得に失敗: ') + errMsg(e),
+        { error: true, duration: 8000, actionLabel: '再試行', action: function () { loadSubject(id); } });
+    });
+  }
+
+  // =====================================================================
+  // トップ画面
+  // =====================================================================
+  function renderSubjectOptions(subjects, selectedId) {
+    var sel = $('subject-select');
+    sel.innerHTML = '';
+    var ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = subjects.length ? '教科を選択してください' : '教科が登録されていません';
+    sel.appendChild(ph);
+    subjects.forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = s.name;
+      sel.appendChild(o);
+    });
+    if (selectedId && subjects.some(function (s) { return s.id === selectedId; })) sel.value = selectedId;
+    updateSubjectStyle();
   }
 
   // 隠しselectの内容を自作プルダウンに反映
@@ -689,112 +989,13 @@
     $('subject-btn').setAttribute('aria-expanded', 'false');
   }
 
-  function renderSubjectOptions(subjects, selectedId) {
-    var sel = $('subject-select');
-    sel.innerHTML = '';
-    var ph = document.createElement('option');
-    ph.value = '';
-    ph.textContent = subjects.length ? '教科を選択してください' : '教科が登録されていません';
-    sel.appendChild(ph);
-    subjects.forEach(function (s) {
-      var o = document.createElement('option');
-      o.value = s.id;
-      o.textContent = s.name;
-      sel.appendChild(o);
-    });
-    if (selectedId && subjects.some(function (s) { return s.id === selectedId; })) sel.value = selectedId;
-    updateSubjectStyle();
+  function countFor(u) {
+    if (state.mode === 'weak') return u.questions.filter(function (q) { return (q.wrong || 0) > 0; }).length;
+    if (state.mode === 'all') return u.questions.length;
+    return u.questions.filter(isDue).length;
   }
-
-  // データを画面に反映（学習中なら終わるまで保留）
-  function applyData(data, keepSelection) {
-    if (!$('view-study').classList.contains('hidden')) { deferredData = data; return; }
-    var sameSubject = state.data && state.data.id === data.id;
-    state.data = data;
-    state.today = data.today > localToday() ? data.today : localToday();
-    if (!(keepSelection && sameSubject)) {
-      var saved = loadSettings();
-      var savedUnits = saved.units && saved.units[data.id];
-      state.selectedUnits = {};
-      data.units.forEach(function (u) {
-        if (!savedUnits || savedUnits.indexOf(u.name) >= 0) state.selectedUnits[u.name] = true;
-      });
-      if (!Object.keys(state.selectedUnits).length) {
-        data.units.forEach(function (u) { state.selectedUnits[u.name] = true; });
-      }
-    }
-    renderUnits();
-    writeCache(data);
-    saveSettings();
-  }
-
-  // 起動時：前回のデータを即表示 → 裏で「教科一覧＋前回の教科」を1回の通信で取得
-  function loadSubjects() {
-    var saved = loadSettings();
-    var cachedSubjects = readJSON(SUBJECTS_KEY);
-    var cached = saved.subjectId ? readJSON(CACHE_PREFIX + saved.subjectId) : null;
-
-    if (cachedSubjects) renderSubjectOptions(cachedSubjects, saved.subjectId);
-    if (cachedSubjects && cached) {
-      applyData(overlayPending(cached), false);
-      setRefreshing(true);
-    } else {
-      showLoading('読み込み中…');
-    }
-
-    return flush().then(function () {
-      return call('getInitialData', saved.subjectId || '');
-    }).then(function (res) {
-      hideLoading();
-      setRefreshing(false, true);
-      state.subjects = res.subjects || [];
-      writeJSON(SUBJECTS_KEY, state.subjects);
-      var current = $('subject-select').value || saved.subjectId;
-      renderSubjectOptions(state.subjects, current);
-      if (res.data && $('subject-select').value === res.data.id) {
-        applyData(overlayPending(res.data), true);
-      } else if (!$('subject-select').value) {
-        state.data = null;
-        renderUnits();
-      }
-    }).catch(function (e) {
-      hideLoading();
-      setRefreshing(false);
-      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '読み込みに失敗: ') + errMsg(e),
-        { error: true, duration: 8000, actionLabel: '再試行', action: loadSubjects });
-    });
-  }
-
-  // 教科切替：キャッシュがあれば即表示 → 裏で最新を取得
-  function loadSubject(id) {
-    if (!id) {
-      state.data = null;
-      state.selectedUnits = {};
-      renderUnits();
-      saveSettings();
-      return Promise.resolve();
-    }
-    var cached = readJSON(CACHE_PREFIX + id);
-    if (cached) {
-      applyData(overlayPending(cached), false);
-      setRefreshing(true);
-    } else {
-      showLoading('問題データを読み込み中…');
-    }
-    // 未送信の結果があれば先に送ってから最新を読む
-    return flush().then(function () {
-      return call('getSubjectData', id);
-    }).then(function (data) {
-      hideLoading();
-      setRefreshing(false, true);
-      if ($('subject-select').value !== id) return; // 途中で別の教科に切り替えた
-      applyData(overlayPending(data), !!cached);
-    }).catch(function (e) {
-      hideLoading();
-      setRefreshing(false);
-      toast((cached ? '最新データの取得に失敗（前回のデータで表示中）: ' : '問題データの取得に失敗: ') + errMsg(e),
-        { error: true, duration: 8000, actionLabel: '再試行', action: function () { loadSubject(id); } });
-    });
+  function countLabel() {
+    return state.mode === 'weak' ? '苦手' : (state.mode === 'all' ? '全問' : '復習');
   }
 
   function renderUnits() {
@@ -802,16 +1003,17 @@
     list.innerHTML = '';
     if (!state.data) {
       list.innerHTML = '<div class="empty-note">教科を選択してください</div>';
+      renderTags();
       updateBadge();
       return;
     }
     if (!state.data.units.length) {
       list.innerHTML = '<div class="empty-note">問題タブが見つかりません（1行目の見出しを確認してください）</div>';
+      renderTags();
       updateBadge();
       return;
     }
     state.data.units.forEach(function (u) {
-      var due = u.questions.filter(isDue).length;
       var label = document.createElement('label');
       label.className = 'unit-item' + (state.selectedUnits[u.name] ? ' checked' : '');
       var cb = document.createElement('input');
@@ -820,6 +1022,7 @@
       cb.addEventListener('change', function () {
         if (cb.checked) state.selectedUnits[u.name] = true; else delete state.selectedUnits[u.name];
         label.classList.toggle('checked', cb.checked);
+        renderTags();
         updateBadge();
         saveSettings();
       });
@@ -828,44 +1031,91 @@
       name.textContent = u.name;
       var cnt = document.createElement('span');
       cnt.className = 'unit-count';
-      cnt.innerHTML = '復習 <b>' + due + '</b> / ' + u.questions.length;
+      cnt.innerHTML = countLabel() + ' <b>' + countFor(u) + '</b> / ' + u.questions.length;
       label.appendChild(cb);
       label.appendChild(name);
       label.appendChild(cnt);
       list.appendChild(label);
     });
+    renderTags();
     updateBadge();
+  }
+
+  // 「回」の絞り込みチップ
+  function renderTags() {
+    var panel = $('tag-panel');
+    var wrap = $('tag-list');
+    wrap.innerHTML = '';
+    if (!state.data) { panel.classList.add('hidden'); return; }
+    var tags = [];
+    var seen = {};
+    state.data.units.forEach(function (u) {
+      if (!state.selectedUnits[u.name]) return;
+      u.questions.forEach(function (q) {
+        var k = tagKey(q);
+        if (!seen[k]) { seen[k] = true; tags.push(k); }
+      });
+    });
+    // 無くなった回の選択は外す
+    Object.keys(state.selectedTags).forEach(function (t) { if (!seen[t]) delete state.selectedTags[t]; });
+    var real = tags.filter(function (t) { return t !== NO_TAG; });
+    if (!real.length) { panel.classList.add('hidden'); return; }
+    panel.classList.remove('hidden');
+
+    var none = !Object.keys(state.selectedTags).length;
+    addChip(wrap, 'すべて', none, function () { state.selectedTags = {}; renderTags(); updateBadge(); saveSettings(); });
+    tags.forEach(function (t) {
+      addChip(wrap, t === NO_TAG ? '（回なし）' : t, !!state.selectedTags[t], function () {
+        if (state.selectedTags[t]) delete state.selectedTags[t]; else state.selectedTags[t] = true;
+        renderTags(); updateBadge(); saveSettings();
+      });
+    });
+  }
+  function addChip(parent, text, active, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (active ? ' active' : '');
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    parent.appendChild(b);
   }
 
   function buildTargets() {
     if (!state.data) return [];
+    var useTags = Object.keys(state.selectedTags).length > 0;
     var cards = [];
     state.data.units.forEach(function (u) {
       if (!state.selectedUnits[u.name]) return;
       u.questions.forEach(function (q) {
-        if (state.mode === 'all' || isDue(q)) cards.push({ unit: u.name, ref: q });
+        if (useTags && !state.selectedTags[tagKey(q)]) return;
+        var ok = state.mode === 'all' ? true : (state.mode === 'weak' ? (q.wrong || 0) > 0 : isDue(q));
+        if (ok) cards.push({ unit: u.name, ref: q });
       });
     });
     return cards;
   }
 
   function updateBadge() {
-    var n = buildTargets().length;
+    var total = buildTargets().length;
+    var n = state.limit ? Math.min(total, state.limit) : total;
     $('badge-count').textContent = n;
     $('btn-start').disabled = n === 0;
-    $('btn-start').textContent = n === 0 && state.data ? (state.mode === 'due' ? '今日の復習はありません' : '問題がありません') : '学習開始';
+    var emptyMsg = state.mode === 'due' ? '今日の復習はありません' : (state.mode === 'weak' ? '苦手な問題はありません' : '問題がありません');
+    $('btn-start').textContent = n === 0 && state.data ? emptyMsg : '学習開始';
+    $('start-sub').textContent = state.limit && total > state.limit ? '対象 ' + total + ' 問のうち ' + n + ' 問を出題' : '';
   }
 
-  function setupSeg(id, key) {
+  function setupSeg(id, key, parse) {
     var seg = $(id);
     Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
-      b.classList.toggle('active', b.dataset.v === state[key]);
+      var val = parse ? parse(b.dataset.v) : b.dataset.v;
+      b.classList.toggle('active', val === state[key]);
       b.addEventListener('click', function () {
-        state[key] = b.dataset.v;
+        state[key] = val;
         Array.prototype.forEach.call(seg.querySelectorAll('button'), function (x) {
           x.classList.toggle('active', x === b);
         });
-        updateBadge();
+        if (key === 'mode') renderUnits(); else updateBadge();
         saveSettings();
       });
     });
@@ -878,14 +1128,16 @@
     var cards = buildTargets();
     if (!cards.length) return;
     if (state.order === 'random') shuffle(cards);
+    if (state.limit) cards = cards.slice(0, state.limit);
     state.queue = cards.map(function (c) { return { unit: c.unit, ref: c.ref, retry: false }; });
     state.pos = 0;
+    state.history = [];
     state.session = {
       mode: state.mode,
       unique: cards.length,
       firstCorrect: 0,
       wrongCount: 0,
-      answered: {},        // card key -> 初回回答済み
+      answered: {},
       wrongCards: []
     };
     showView('study');
@@ -898,24 +1150,54 @@
     var c = state.queue[state.pos];
     if (!c) { finishSession(); return; }
     state.revealed = false;
+    state.typedMatch = null;
     var total = state.queue.length;
     $('prog-text').textContent = (state.pos + 1) + ' / ' + total + '問';
     var retries = total - state.session.unique;
-    $('prog-sub').textContent = retries > 0 ? '再出題 ' + retries + '問を含む' : '';
+    $('prog-sub').textContent = retries > 0 ? '再出題 ' + retries : '';
     $('prog-bar').style.width = (state.pos / total * 100) + '%';
-
-    var labels = $('labels');
-    labels.innerHTML = '';
-    addLabel(labels, c.unit, '');
-    if (c.ref.tag) addLabel(labels, '回: ' + c.ref.tag, 'tag');
-    if (c.retry) addLabel(labels, '再出題', 'retry');
+    $('btn-undo').disabled = !state.history.length;
+    renderFlagButton(c);
+    renderLabels(c);
 
     $('q-text').textContent = c.ref.q || '（問題文なし）';
     $('a-text').textContent = c.ref.a || '（答えなし）';
     $('answer-area').classList.add('hidden');
-    $('tap-hint').classList.remove('hidden');
+    $('typed-result').classList.add('hidden');
     $('btn-reveal').classList.remove('hidden');
     $('judge').classList.add('hidden');
+    $('btn-wrong').classList.remove('suggest');
+    $('btn-right').classList.remove('suggest');
+
+    var typing = state.answerMode === 'type';
+    $('answer-input-wrap').classList.toggle('hidden', !typing);
+    $('tap-hint').classList.toggle('hidden', typing);
+    $('btn-reveal').textContent = typing ? '答え合わせ' : '答えを見る';
+    $('kbd-hint').textContent = typing
+      ? 'Enter: 答え合わせ・判定を確定 ／ 1: 不正解 ／ 2: 正解 ／ Z: 戻す'
+      : 'Space: 答え ／ 1・←: 不正解 ／ 2・→: 正解 ／ Z: 戻す ／ F: 要修正';
+    if (typing) {
+      var input = $('answer-input');
+      input.value = '';
+      input.disabled = false;
+      setTimeout(function () { input.focus(); }, 0);
+    }
+  }
+
+  function renderLabels(c) {
+    var labels = $('labels');
+    labels.innerHTML = '';
+    addLabel(labels, c.unit, '');
+    if (c.ref.tag) addLabel(labels, '回: ' + c.ref.tag, 'tag');
+    if (c.ref.wrong) addLabel(labels, '不正解 ' + c.ref.wrong + '回', 'weak');
+    if (c.retry) addLabel(labels, '再出題', 'retry');
+    if (c.ref.flag) addLabel(labels, '⚑ 要修正', 'flag');
+  }
+
+  function renderFlagButton(c) {
+    var b = $('btn-flag');
+    b.classList.toggle('flagged', !!c.ref.flag);
+    b.textContent = c.ref.flag ? '⚑ 要修正中' : '⚑ 要修正';
   }
 
   function addLabel(parent, text, cls) {
@@ -929,14 +1211,55 @@
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
+  // 入力モードの答え合わせ（表記ゆれを吸収）
+  function norm(t) {
+    return String(t || '').normalize('NFKC').toLowerCase()
+      .replace(/[\s、。,.・･「」『』【】\[\]（）()〈〉<>"'“”‘’!?:;\/\\|_~〜-]/g, '');
+  }
+  function answerVariants(ans) {
+    var out = [ans];
+    var outside = ans.replace(/[（(][^）)]*[）)]/g, '');
+    if (outside !== ans) out.push(outside);
+    var m, re = /[（(]([^）)]*)[）)]/g;
+    while ((m = re.exec(ans))) out.push(m[1]);
+    var more = [];
+    out.forEach(function (a) {
+      a.split(/[\/／、,，・]|または/).forEach(function (p) { if (p.trim()) more.push(p); });
+    });
+    return out.concat(more).map(norm).filter(function (x) { return x; });
+  }
+  function isMatch(input, ans) {
+    var n = norm(input);
+    if (!n) return false;
+    return answerVariants(ans).indexOf(n) >= 0;
+  }
+
   function reveal() {
     if (state.revealed) return;
-    blurActive();
+    var c = state.queue[state.pos];
+    if (!c) return;
     state.revealed = true;
+    blurActive();
     $('answer-area').classList.remove('hidden');
     $('tap-hint').classList.add('hidden');
     $('btn-reveal').classList.add('hidden');
     $('judge').classList.remove('hidden');
+
+    if (state.answerMode === 'type') {
+      var input = $('answer-input');
+      var typed = input.value;
+      input.disabled = true;
+      var match = isMatch(typed, c.ref.a);
+      state.typedMatch = match;
+      var box = $('typed-result');
+      box.className = 'typed ' + (match ? 'ok' : 'ng');
+      box.innerHTML = '';
+      var bTitle = document.createElement('b');
+      bTitle.textContent = match ? '✓ 一致（Enterで正解）' : (norm(typed) ? '✗ 不一致（Enterで不正解）' : '未入力（Enterで不正解）');
+      box.appendChild(bTitle);
+      box.appendChild(document.createTextNode(typed || '—'));
+      $(match ? 'btn-right' : 'btn-wrong').classList.add('suggest');
+    }
   }
 
   function judge(correct) {
@@ -946,45 +1269,105 @@
     blurActive();
     var k = cardKey(c);
     var s = state.session;
+    var h = {
+      pos: state.pos,
+      queueLen: state.queue.length,
+      card: c,
+      prev: snapshot(c.ref),
+      firstNow: false,
+      firstCorrect: false,
+      wrongAdded: false,
+      correct: correct
+    };
     if (!s.answered[k]) {
       s.answered[k] = true;
-      if (correct) s.firstCorrect++;
+      h.firstNow = true;
+      if (correct) { s.firstCorrect++; h.firstCorrect = true; }
     }
     if (!correct) {
       s.wrongCount++;
-      if (!s.wrongCards.some(function (w) { return cardKey(w) === k; })) s.wrongCards.push(c);
+      if (!s.wrongCards.some(function (w) { return cardKey(w) === k; })) { s.wrongCards.push(c); h.wrongAdded = true; }
       state.queue.push({ unit: c.unit, ref: c.ref, retry: true });
     }
-    applyResult(c, correct);   // メモリ更新＋送信キューへ（非同期）
+    state.history.push(h);
+    applyResult(c, correct);
+    addLog(1, correct ? 1 : 0);
     state.pos++;
-    renderCard();              // 即時に次のカードへ
+    renderCard();
+  }
+
+  // 直前の回答を取り消す
+  function undo() {
+    var h = state.history.pop();
+    if (!h) return;
+    var s = state.session;
+    var q = h.card.ref;
+    q.next = h.prev.next; q.streak = h.prev.streak; q.interval = h.prev.interval; q.wrong = h.prev.wrong;
+    state.queue.length = h.queueLen;
+    state.pos = h.pos;
+    if (h.firstNow) { delete s.answered[cardKey(h.card)]; if (h.firstCorrect) s.firstCorrect--; }
+    if (!h.correct) {
+      s.wrongCount--;
+      if (h.wrongAdded) s.wrongCards.pop();
+    }
+    enqueueSave(h.card);
+    addLog(-1, h.correct ? -1 : 0);
+    if (currentView() !== 'study') showView('study');
+    renderCard();
+    toast('直前の回答を取り消しました', { duration: 1800 });
+  }
+
+  function toggleFlag() {
+    var c = state.queue[state.pos];
+    if (!c) return;
+    c.ref.flag = !c.ref.flag;
+    if (c.ref.flag) state.session.flagged = true;
+    enqueueSave(c);
+    renderFlagButton(c);
+    renderLabels(c);
+    toast(c.ref.flag ? '「要修正」にしました（シートのH列に✓）' : '「要修正」を外しました', { duration: 1800 });
   }
 
   function finishSession() {
     var s = state.session;
     $('prog-bar').style.width = '100%';
-    $('done-title').textContent = s.mode === 'due' ? '今日の復習が完了しました！' : '全問演習が完了しました！';
+    var titles = { due: '今日の復習が完了しました！', all: '全問演習が完了しました！', weak: '苦手な問題の演習が完了しました！' };
+    $('done-title').textContent = titles[s.mode] || titles.due;
     $('done-rate').textContent = s.unique ? Math.round(s.firstCorrect / s.unique * 100) : 0;
     $('done-cards').textContent = s.unique;
     $('done-first').textContent = s.firstCorrect;
     $('done-wrong').textContent = s.wrongCount;
 
-    var wl = $('wrong-list');
-    wl.innerHTML = '';
-    s.wrongCards.forEach(function (c) {
+    fillList($('wrong-list'), s.wrongCards);
+    $('wrong-wrap').classList.toggle('hidden', !s.wrongCards.length);
+
+    var seen = {};
+    var flagged = [];
+    state.queue.forEach(function (c) {
+      var k = cardKey(c);
+      if (c.ref.flag && !seen[k]) { seen[k] = true; flagged.push(c); }
+    });
+    fillList($('flag-list'), flagged);
+    $('flag-wrap').classList.toggle('hidden', !flagged.length);
+
+    $('btn-undo-done').classList.toggle('hidden', !state.history.length);
+    showView('done');
+    writeCache(state.data);
+    refreshDoneSaveStatus();
+    flush();
+  }
+
+  function fillList(ol, cards) {
+    ol.innerHTML = '';
+    cards.forEach(function (c) {
       var li = document.createElement('li');
       li.appendChild(document.createTextNode(c.ref.q + '\n→ '));
       var a = document.createElement('span');
       a.className = 'ans';
       a.textContent = c.ref.a;
       li.appendChild(a);
-      wl.appendChild(li);
+      ol.appendChild(li);
     });
-    $('wrong-wrap').classList.toggle('hidden', !s.wrongCards.length);
-    showView('done');
-    writeCache(state.data);
-    refreshDoneSaveStatus();
-    flush();
   }
 
   function refreshDoneSaveStatus() {
@@ -996,10 +1379,148 @@
   function goHome() {
     state.queue = [];
     state.session = null;
+    state.history = [];
     showView('top');
     if (deferredData) { var d = deferredData; deferredData = null; applyData(overlayPending(d), true); }
-    else { renderUnits(); writeCache(state.data); } // 復習数バッジをメモリ上の最新状態で更新
+    else { renderUnits(); writeCache(state.data); }
     flush();
+  }
+
+  // =====================================================================
+  // 学習記録
+  // =====================================================================
+  function openStats() {
+    showView('stats');
+    renderMastery();
+    renderStats(null);
+    setRefreshing(true);
+    flush().then(function () { return call('getStats'); }).then(function (res) {
+      setRefreshing(false, true);
+      renderStats(res);
+    }).catch(function (e) {
+      setRefreshing(false);
+      toast('学習記録の取得に失敗: ' + errMsg(e), { error: true, duration: 6000, actionLabel: '再試行', action: openStats });
+    });
+  }
+
+  function renderStats(res) {
+    var today = (res && res.today) || state.today || localToday();
+    var byDate = {};
+    var bySubject = {};
+    var from30 = addDays(today, -29);
+    (res ? res.rows : []).forEach(function (r) {
+      var d = byDate[r.date] || (byDate[r.date] = { answered: 0, correct: 0 });
+      d.answered += r.answered; d.correct += r.correct;
+      if (r.date >= from30) bySubject[r.name] = (bySubject[r.name] || 0) + r.answered;
+    });
+    // 未送信の分も足す
+    var names = {};
+    state.subjects.forEach(function (s) { names[s.id] = s.name; });
+    Object.keys(pendingLog).forEach(function (k) {
+      var l = pendingLog[k];
+      var d = byDate[l.date] || (byDate[l.date] = { answered: 0, correct: 0 });
+      d.answered += l.answered; d.correct += l.correct;
+      var nm = names[l.id] || (state.data && state.data.id === l.id ? state.data.name : '');
+      if (nm && l.date >= from30) bySubject[nm] = (bySubject[nm] || 0) + l.answered;
+    });
+
+    // 連続学習日数（今日まだなら昨日から数える）
+    var streak = 0;
+    var d0 = byDate[today] && byDate[today].answered > 0 ? today : addDays(today, -1);
+    while (byDate[d0] && byDate[d0].answered > 0) { streak++; d0 = addDays(d0, -1); }
+    var t = byDate[today] || { answered: 0, correct: 0 };
+    $('st-streak').innerHTML = streak + '<small>日</small>';
+    $('st-today').innerHTML = t.answered + '<small>問</small>';
+    $('st-rate').innerHTML = t.answered ? Math.round(t.correct / t.answered * 100) + '<small>%</small>' : '-';
+
+    // 直近7日
+    var week = $('st-week');
+    week.innerHTML = '';
+    var days = [];
+    for (var i = 6; i >= 0; i--) days.push(addDays(today, -i));
+    var max = Math.max.apply(null, days.map(function (d) { return byDate[d] ? byDate[d].answered : 0; }).concat([1]));
+    var wd = ['日', '月', '火', '水', '木', '金', '土'];
+    days.forEach(function (d) {
+      var n = byDate[d] ? byDate[d].answered : 0;
+      var col = document.createElement('div');
+      col.className = 'col' + (d === today ? ' today' : '');
+      var p = d.split('-');
+      var dow = wd[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()];
+      col.title = (+p[1]) + '/' + (+p[2]) + '（' + dow + '）: ' + n + '問';
+      var val = document.createElement('div');
+      val.className = 'val';
+      val.textContent = n ? n : '';
+      var bar = document.createElement('div');
+      bar.className = 'bar' + (n ? '' : ' zero');
+      bar.style.height = (n / max * 100) + '%';
+      var day = document.createElement('div');
+      day.className = 'day';
+      day.textContent = d === today ? '今日' : (+p[2]) + '(' + dow + ')';
+      col.appendChild(val);
+      col.appendChild(bar);
+      col.appendChild(day);
+      week.appendChild(col);
+    });
+
+    // 教科別
+    var list = $('st-subjects');
+    list.innerHTML = '';
+    var keys = Object.keys(bySubject).filter(function (k) { return bySubject[k] > 0; })
+      .sort(function (a, b) { return bySubject[b] - bySubject[a]; });
+    if (!keys.length) { list.innerHTML = '<div class="empty-note">記録はまだありません</div>'; }
+    keys.forEach(function (k) {
+      var row = document.createElement('div');
+      var a = document.createElement('span'); a.textContent = k;
+      var b = document.createElement('span'); b.textContent = bySubject[k] + ' 問';
+      row.appendChild(a); row.appendChild(b);
+      list.appendChild(row);
+    });
+  }
+
+  function renderMastery() {
+    var wrap = $('st-mastery');
+    wrap.innerHTML = '';
+    if (!state.data) {
+      $('st-mastery-title').textContent = '単元ごとの習熟度';
+      wrap.innerHTML = '<div class="empty-note">トップで教科を選ぶと表示されます</div>';
+      return;
+    }
+    $('st-mastery-title').textContent = '単元ごとの習熟度（' + state.data.name + '）';
+    state.data.units.forEach(function (u) {
+      var m = 0, l = 0, n = 0, weak = 0, flag = 0;
+      u.questions.forEach(function (q) {
+        if (!q.next) n++; else if (q.streak >= 3) m++; else l++;
+        if (q.wrong) weak++;
+        if (q.flag) flag++;
+      });
+      var total = u.questions.length || 1;
+      var row = document.createElement('div');
+      row.className = 'm-row';
+      var head = document.createElement('div');
+      head.className = 'm-head';
+      var nm = document.createElement('span'); nm.textContent = u.name;
+      var pct = document.createElement('span'); pct.className = 'n';
+      pct.textContent = '覚えた ' + Math.round(m / total * 100) + '%';
+      head.appendChild(nm); head.appendChild(pct);
+      var bar = document.createElement('div');
+      bar.className = 'm-bar';
+      [['c-mastered', m, '覚えた'], ['c-learning', l, '学習中'], ['c-new', n, '未学習']].forEach(function (x) {
+        if (!x[1]) return;
+        var s = document.createElement('span');
+        s.className = x[0];
+        s.style.width = (x[1] / total * 100) + '%';
+        s.title = x[2] + ' ' + x[1] + '問';
+        bar.appendChild(s);
+      });
+      var det = document.createElement('div');
+      det.className = 'm-detail';
+      det.textContent = '覚えた ' + m + ' ／ 学習中 ' + l + ' ／ 未学習 ' + n + '（全 ' + u.questions.length + ' 問）'
+        + (weak ? ' ・苦手 ' + weak : '') + (flag ? ' ・要修正 ' + flag : '');
+      row.appendChild(head);
+      row.appendChild(bar);
+      row.appendChild(det);
+      wrap.appendChild(row);
+    });
   }
 
   // =====================================================================
@@ -1034,38 +1555,58 @@
     renderUnits(); saveSettings();
   });
   $('btn-start').addEventListener('click', startSession);
-  $('card').addEventListener('click', function () {
-    // 答えのテキスト選択中はめくらない
+  $('card').addEventListener('click', function (e) {
     if (window.getSelection && String(window.getSelection())) return;
+    if (state.answerMode === 'type' && !state.revealed) { $('answer-input').focus(); return; }
     reveal();
   });
   $('btn-reveal').addEventListener('click', reveal);
   $('btn-wrong').addEventListener('click', function () { judge(false); });
   $('btn-right').addEventListener('click', function () { judge(true); });
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-undo-done').addEventListener('click', undo);
+  $('btn-flag').addEventListener('click', toggleFlag);
   $('btn-home').addEventListener('click', goHome);
   $('btn-quit').addEventListener('click', function () {
     if (confirm('学習を中断してトップへ戻りますか？\n（ここまでの回答は保存されます）')) goHome();
+  });
+  $('btn-stats').addEventListener('click', openStats);
+  $('btn-stats-back').addEventListener('click', function () { showView('top'); renderUnits(); });
+
+  $('answer-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      reveal();
+    }
   });
 
   document.addEventListener('keydown', function (e) {
     if ($('view-study').classList.contains('hidden')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.id === 'answer-input') return; // 入力中は専用ハンドラ
     var k = e.key;
     if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
       e.preventDefault();
       if (!state.revealed) reveal();
+      else if (k === 'Enter' && state.answerMode === 'type' && state.typedMatch !== null) judge(state.typedMatch);
     } else if (k === '1' || k === 'ArrowLeft') {
       e.preventDefault();
       judge(false);
     } else if (k === '2' || k === 'ArrowRight') {
       e.preventDefault();
       judge(true);
+    } else if (k === 'z' || k === 'Z' || k === 'Backspace') {
+      e.preventDefault();
+      undo();
+    } else if (k === 'f' || k === 'F') {
+      e.preventDefault();
+      toggleFlag();
     }
   });
-
   // スペースキーでボタンが「押されて」しまうのを防ぐ
   document.addEventListener('keyup', function (e) {
-    if (!$('view-study').classList.contains('hidden') && (e.key === ' ' || e.key === 'Spacebar')) e.preventDefault();
+    if (!$('view-study').classList.contains('hidden') && (e.key === ' ' || e.key === 'Spacebar') &&
+        !(e.target && e.target.id === 'answer-input')) e.preventDefault();
   });
 
   // =====================================================================
@@ -1073,14 +1614,27 @@
   // =====================================================================
   (function init() {
     var saved = loadSettings();
-    if (saved.mode === 'due' || saved.mode === 'all') state.mode = saved.mode;
+    if (['due', 'all', 'weak'].indexOf(saved.mode) >= 0) state.mode = saved.mode;
     if (saved.order === 'random' || saved.order === 'sheet') state.order = saved.order;
+    if (saved.answerMode === 'tap' || saved.answerMode === 'type') state.answerMode = saved.answerMode;
+    if ([0, 10, 20, 30, 50].indexOf(saved.limit) >= 0) state.limit = saved.limit;
     var restored = readJSON(PENDING_KEY);
     if (restored && typeof restored === 'object') {
-      Object.keys(restored).forEach(function (k) { pending[k] = restored[k]; pendingVer[k] = ++verCounter; });
+      var ups = restored.updates || {};
+      Object.keys(ups).forEach(function (k) { pending[k] = ups[k]; pendingVer[k] = ++verCounter; });
+      var logs = restored.logs || {};
+      Object.keys(logs).forEach(function (k) { pendingLog[k] = logs[k]; });
+    }
+    // 旧バージョンの未送信データも引き継ぐ
+    var old = readJSON('srs-pending-v1');
+    if (old && typeof old === 'object') {
+      Object.keys(old).forEach(function (k) { if (!pending[k]) { pending[k] = old[k]; pendingVer[k] = ++verCounter; } });
+      try { localStorage.removeItem('srs-pending-v1'); } catch (e) { /* 無視 */ }
     }
     setupSeg('seg-mode', 'mode');
     setupSeg('seg-order', 'order');
+    setupSeg('seg-answer', 'answerMode');
+    setupSeg('seg-limit', 'limit', function (v) { return parseInt(v, 10); });
     loadSubjects();
   })();
 })();
