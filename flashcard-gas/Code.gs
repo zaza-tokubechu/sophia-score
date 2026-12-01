@@ -4,7 +4,8 @@
  * 管理用スプレッドシートにバインドして使用します。
  *  - 「教科一覧」シート: A列=教科名 / B列=スプレッドシートURLまたはID / C列=有効(TRUE/空欄=表示, FALSE=非表示)
  *  - 各教科の問題スプレッドシート: 各タブの1行目が見出し (A=空欄, B=答え, C=回)
- *    D〜F列 (次回出題日 / 連続正解数 / 間隔(日)) は無ければ自動で追加します。
+ *    D〜H列 (次回出題日 / 連続正解数 / 間隔(日) / 不正解回数 / 要修正) は無ければ自動で追加します。
+ *  - 管理用スプレッドシートの「学習記録」シートに日付×教科ごとの回答数を記録します（自動作成）。
  */
 
 // ===================== 設定 =====================
@@ -60,7 +61,7 @@ function setupMasterSheet() {
   } catch (e) { /* UIなし実行時は無視 */ }
 }
 
-/** 登録済みの全教科に対してD〜F列の見出しを追加します（任意のメンテナンス用）。 */
+/** 登録済みの全教科に対してD〜H列の見出しを追加します（任意のメンテナンス用）。 */
 function ensureAllSubjectHeaders() {
   const subjects = readMasterList_(true);
   const lines = [];
@@ -111,7 +112,7 @@ function getInitialData(lastSubjectId) {
 
 /**
  * 教科の全単元・全問題を一括で返します。
- * 呼び出し時に各タブのD〜F列見出しを自動追加します。
+ * 呼び出し時に各タブのD〜H列見出しを自動追加します。
  * @param {string} spreadsheetId
  */
 function getSubjectData(spreadsheetId) {
@@ -120,7 +121,7 @@ function getSubjectData(spreadsheetId) {
 
 /**
  * 高速化のため、各タブは getDataRange().getDisplayValues() の1回だけで読み込みます。
- * D〜F列の見出しが無いタブだけ、初回に書き込み処理が走ります。
+ * D〜H列の見出しが無いタブだけ、初回に書き込み処理が走ります。
  */
 function buildSubjectData_(subject) {
   const ss = SpreadsheetApp.openById(subject.id);
@@ -164,7 +165,7 @@ function buildSubjectData_(subject) {
 
 /**
  * 学習結果をまとめて書き込みます（フロントエンドからバッチ送信）。
- * @param {Array<{id:string, sheet:string, row:number, q:string, next:string, streak:number, interval:number, wrong:number, flag:boolean}>} updates
+ * @param {Array<{id:string, sheet:string, row:number, q:string, a:string, next:string, streak:number, interval:number, wrong:number, flag:boolean}>} updates
  * @param {Array<{date:string, id:string, answered:number, correct:number}>} logs 学習記録（日付×教科ごとの回答数の増分）
  */
 function saveResults(updates, logs) {
@@ -206,38 +207,43 @@ function saveResults(updates, logs) {
         list.forEach(function (u) { skipped.push(sheetName + ' / ' + u.q); });
         return;
       }
-      const colA = sh.getRange(1, 1, lastRow, 1).getDisplayValues().map(function (r) { return r[0]; });
+      // 問題文・答え（行の照合用）を1回で読む
+      const ab = sh.getRange(1, 1, lastRow, 2).getDisplayValues();
+      const contiguous = cols.streak === cols.next + 1 && cols.interval === cols.next + 2 &&
+        cols.wrong === cols.next + 3 && cols.flag === cols.next + 4;
+      // 復習管理列（D〜H）も1回で読み、メモリ上で書き換えて最後に1回で書き戻す
+      const block = contiguous ? sh.getRange(2, cols.next, lastRow - 1, 5).getValues() : null;
+      let changed = false;
 
       list.forEach(function (u) {
-        // 行番号の検証（問題文が一致しなければ同じ問題文の行を探す＝行の挿入・並べ替え対策）
+        // 行番号の検証。問題文と答えの両方が一致しなければ、両方一致する行を探す（行の挿入・並べ替え対策）
         let row = Number(u.row);
-        if (!(row >= 2 && row <= lastRow && colA[row - 1] === u.q)) {
-          const idx = colA.indexOf(u.q, 1);
-          row = idx >= 1 ? idx + 1 : -1;
+        const same = function (i) {
+          return ab[i] && ab[i][0] === u.q && (u.a === undefined || ab[i][1] === u.a);
+        };
+        if (!(row >= 2 && row <= lastRow && same(row - 1))) {
+          row = -1;
+          for (let i = 1; i < ab.length; i++) { if (same(i)) { row = i + 1; break; } }
         }
         if (row < 2) { skipped.push(sheetName + ' / ' + u.q); return; }
 
         const next = /^\d{4}-\d{2}-\d{2}$/.test(String(u.next)) ? String(u.next) : todayStr_();
-        const streak = toInt_(u.streak);
-        const interval = toInt_(u.interval);
-        const wrong = toInt_(u.wrong);
-        const flag = u.flag ? '✓' : '';
+        const values = [next, toInt_(u.streak), toInt_(u.interval), toInt_(u.wrong), u.flag ? '✓' : ''];
 
-        const contiguous = cols.streak === cols.next + 1 && cols.interval === cols.next + 2 &&
-          cols.wrong === cols.next + 3 && cols.flag === cols.next + 4;
         if (contiguous) {
-          const r = sh.getRange(row, cols.next, 1, 5);
-          r.setNumberFormats([['@', '0', '0', '0', '@']]);
-          r.setValues([[next, streak, interval, wrong, flag]]);
+          block[row - 2] = values;
+          changed = true;
         } else {
-          sh.getRange(row, cols.next).setNumberFormat('@').setValue(next);
-          sh.getRange(row, cols.streak).setValue(streak);
-          sh.getRange(row, cols.interval).setValue(interval);
-          sh.getRange(row, cols.wrong).setValue(wrong);
-          sh.getRange(row, cols.flag).setNumberFormat('@').setValue(flag);
+          sh.getRange(row, cols.next).setNumberFormat('@').setValue(values[0]);
+          sh.getRange(row, cols.streak).setValue(values[1]);
+          sh.getRange(row, cols.interval).setValue(values[2]);
+          sh.getRange(row, cols.wrong).setValue(values[3]);
+          sh.getRange(row, cols.flag).setNumberFormat('@').setValue(values[4]);
         }
         saved++;
       });
+
+      if (changed) sh.getRange(2, cols.next, lastRow - 1, 5).setValues(block);
     });
 
     if (logs.length) writeLogs_(logs, allowed);
@@ -285,28 +291,31 @@ function writeLogs_(logs, allowed) {
   const index = {};
   data.forEach(function (r, i) { index[normalizeDate_(r[0]) + '\u0000' + r[1]] = i; });
 
-  const appends = [];
+  // まずメモリ上で全部合算し、最後にまとめて書き込む（同じ日付×教科が複数あっても重複しない）
+  const existing = data.length;
+  const touched = {};
   logs.forEach(function (l) {
     const name = allowed[l.id];
     const date = normalizeDate_(l.date);
     if (!name || !date) return;
     const key = date + '\u0000' + name;
-    const add = toSignedInt_(l.answered);
-    const addC = toSignedInt_(l.correct);
-    if (index[key] !== undefined) {
-      const r = data[index[key]];
-      r[2] = Math.max(0, toInt_(r[2]) + add);
-      r[3] = Math.max(0, toInt_(r[3]) + addC);
-      sh.getRange(index[key] + 2, 3, 1, 2).setValues([[r[2], r[3]]]);
-    } else {
-      const row = [date, name, Math.max(0, add), Math.max(0, addC)];
-      index[key] = data.length;
-      data.push(row);
-      appends.push(row);
+    let i = index[key];
+    if (i === undefined) {
+      i = index[key] = data.length;
+      data.push([date, name, 0, 0]);
     }
+    const r = data[i];
+    r[2] = Math.max(0, toInt_(r[2]) + toSignedInt_(l.answered));
+    r[3] = Math.max(0, toInt_(r[3]) + toSignedInt_(l.correct));
+    if (i < existing) touched[i] = true;
   });
+  Object.keys(touched).forEach(function (i) {
+    i = Number(i);
+    sh.getRange(i + 2, 3, 1, 2).setValues([[data[i][2], data[i][3]]]);
+  });
+  const appends = data.slice(existing);
   if (appends.length) {
-    const start = sh.getLastRow() + 1;
+    const start = lastRow + 1;
     sh.getRange(start, 1, appends.length, 1).setNumberFormat('@');
     sh.getRange(start, 1, appends.length, 4).setValues(appends);
   }
@@ -391,9 +400,9 @@ function findStateColumns_(head) {
 }
 
 /**
- * D〜F列の復習管理見出しを保証し、各列の列番号(1始まり)を返します。
+ * D〜H列の復習管理見出しを保証し、各列の列番号(1始まり)を返します。
  * - 見出しが既にどこかにあればその列を使用
- * - 無い場合は D〜F の空いている位置に追加、D〜Fが他の内容で埋まっていれば最終列の右に追加
+ * - 無い場合は D〜H の空いている位置に追加、D〜Hが他の内容で埋まっていれば最終列の右に追加
  * A〜C列のデータは一切変更しません。
  */
 function ensureStateColumns_(sh) {

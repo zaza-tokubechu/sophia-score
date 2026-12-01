@@ -618,6 +618,10 @@
   }
 
   function isDue(q) { return !q.next || q.next <= state.today; }
+  // 苦手＝一度でも間違えていて、まだ3回連続正解していない問題（覚えたら苦手リストから外れる）
+  function isWeak(q) { return (q.wrong || 0) > 0 && (q.streak || 0) < 3; }
+  // 日付をまたいで開きっぱなしでも「今日」がずれないように
+  function refreshToday() { var t = localToday(); if (!state.today || t > state.today) state.today = t; }
   function tagKey(q) { return q.tag ? q.tag : NO_TAG; }
 
   function readJSON(key) {
@@ -676,7 +680,9 @@
 
   function applyResult(card, correct) {
     var q = card.ref;
-    if (correct) {
+    if (correct && !isDue(q)) {
+      // 復習日前の問題（全問演習など）を正解しても、間隔は伸ばさず予定どおりにする
+    } else if (correct) {
       q.streak = (q.streak || 0) + 1;
       q.interval = nextInterval(q.streak, q.interval || 0);
       q.next = addDays(state.today, q.interval);
@@ -716,7 +722,7 @@
   function enqueueSave(card) {
     var q = card.ref;
     var u = {
-      id: state.data.id, sheet: card.unit, row: q.row, q: q.q,
+      id: state.data.id, sheet: card.unit, row: q.row, q: q.q, a: q.a,
       next: q.next, streak: q.streak, interval: q.interval, wrong: q.wrong || 0, flag: !!q.flag
     };
     var key = u.id + '|' + u.sheet + '|' + u.row;
@@ -809,7 +815,7 @@
       data.units.forEach(function (unit) {
         if (unit.name !== u.sheet) return;
         unit.questions.forEach(function (q) {
-          if (q.row === u.row && q.q === u.q) {
+          if (q.row === u.row && q.q === u.q && (u.a === undefined || q.a === u.a)) {
             q.next = u.next; q.streak = u.streak; q.interval = u.interval; q.wrong = u.wrong; q.flag = u.flag;
           }
         });
@@ -990,7 +996,7 @@
   }
 
   function countFor(u) {
-    if (state.mode === 'weak') return u.questions.filter(function (q) { return (q.wrong || 0) > 0; }).length;
+    if (state.mode === 'weak') return u.questions.filter(isWeak).length;
     if (state.mode === 'all') return u.questions.length;
     return u.questions.filter(isDue).length;
   }
@@ -1088,7 +1094,7 @@
       if (!state.selectedUnits[u.name]) return;
       u.questions.forEach(function (q) {
         if (useTags && !state.selectedTags[tagKey(q)]) return;
-        var ok = state.mode === 'all' ? true : (state.mode === 'weak' ? (q.wrong || 0) > 0 : isDue(q));
+        var ok = state.mode === 'all' ? true : (state.mode === 'weak' ? isWeak(q) : isDue(q));
         if (ok) cards.push({ unit: u.name, ref: q });
       });
     });
@@ -1125,6 +1131,7 @@
   // 学習画面
   // =====================================================================
   function startSession() {
+    refreshToday();
     var cards = buildTargets();
     if (!cards.length) return;
     if (state.order === 'random') shuffle(cards);
@@ -1180,7 +1187,8 @@
       var input = $('answer-input');
       input.value = '';
       input.disabled = false;
-      setTimeout(function () { input.focus(); }, 0);
+      // iOSでキーボードを開くため、タップ処理の中で同期的にフォーカスする
+      input.focus();
     }
   }
 
@@ -1266,6 +1274,7 @@
     if (!state.revealed) return;
     var c = state.queue[state.pos];
     if (!c) return;
+    refreshToday();
     blurActive();
     var k = cardKey(c);
     var s = state.session;
@@ -1321,7 +1330,6 @@
     var c = state.queue[state.pos];
     if (!c) return;
     c.ref.flag = !c.ref.flag;
-    if (c.ref.flag) state.session.flagged = true;
     enqueueSave(c);
     renderFlagButton(c);
     renderLabels(c);
@@ -1490,7 +1498,7 @@
       var m = 0, l = 0, n = 0, weak = 0, flag = 0;
       u.questions.forEach(function (q) {
         if (!q.next) n++; else if (q.streak >= 3) m++; else l++;
-        if (q.wrong) weak++;
+        if (isWeak(q)) weak++;
         if (q.flag) flag++;
       });
       var total = u.questions.length || 1;
