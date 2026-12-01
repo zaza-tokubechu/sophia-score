@@ -6,21 +6,21 @@
   <meta name="format-detection" content="telephone=no">
   <style>
     :root {
-      /* 配色：028 氷河ブルー × 040 白夜パール */
-      --slate: #36566F;        /* 氷河ブルー 05（メイン） */
-      --slate-dark: #2A4457;
-      --slate-light: #D5EAF0;  /* 氷河ブルー 02 */
-      --beige: #E3E9EE;        /* 白夜パール 02（背景） */
-      --beige-dark: #C5CEDD;   /* 白夜パール 03（枠線） */
+      /* 配色：028 氷河ブルー × 040 白夜パール（青寄り） */
+      --slate: #2D5B7E;        /* 氷河ブルー 05 を青寄りに（メイン） */
+      --slate-dark: #22486A;
+      --slate-light: #D3E8F3;  /* 氷河ブルー 02 */
+      --beige: #E4F0F6;        /* 氷河ブルー 01〜02 の間（背景） */
+      --beige-dark: #B9D6E6;   /* 氷河ブルー 03 寄り（枠線） */
       --red: #A85A74;          /* くすみローズ（不正解・追加色） */
       --red-dark: #8E4860;
-      --mustard: #4A7A9B;      /* 氷河ブルー 04 を少し濃く（正解・差し色） */
-      --cobalt-dark: #3A6482;
-      --pearl: #727C9B;        /* 白夜パール 05 */
-      --silver: #C5CEDD;
+      --mustard: #3878A4;      /* 氷河ブルー 04 を青く濃く（正解・差し色） */
+      --cobalt-dark: #2C6289;
+      --pearl: #4F7FA8;        /* ヘッダーのグラデーション終点 */
+      --silver: #C3D9E8;
       --ink: #26303D;
-      --muted: #5F6A7E;
-      --card: #FCFCFA;
+      --muted: #5A6B80;
+      --card: #FBFDFE;
       --radius: 14px;
       --shadow: 0 2px 10px rgba(38, 49, 61, .08);
     }
@@ -43,7 +43,7 @@
     /* ---------- 共通レイアウト ---------- */
     header.app-bar {
       position: sticky; top: 0; z-index: 10;
-      background: linear-gradient(120deg, var(--slate) 0%, #4F6584 60%, var(--pearl) 100%); color: #fff;
+      background: linear-gradient(120deg, var(--slate) 0%, #3A6C92 60%, var(--pearl) 100%); color: #fff;
       padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
@@ -66,7 +66,7 @@
       width: 100%; padding: 14px 48px 14px 16px; border-radius: 12px;
       border: 2px solid var(--slate); background-color: var(--slate); color: #fff;
       font-size: 18px; font-weight: 700; letter-spacing: .02em;
-      box-shadow: 0 3px 10px rgba(54, 86, 111, .28);
+      box-shadow: 0 3px 10px rgba(45, 91, 126, .28);
       -webkit-appearance: none; appearance: none;
       background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
       background-position: calc(100% - 24px) 52%, calc(100% - 17px) 52%;
@@ -136,7 +136,7 @@
       background: var(--slate-light); color: var(--slate-dark); font-weight: 600;
       max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .label.tag { background: #E6E8F1; color: #5A6380; }
+    .label.tag { background: #DCEBF5; color: #2D5B7E; }
     .label.retry { background: #F2E3E8; color: var(--red-dark); }
 
     .card {
@@ -160,17 +160,17 @@
 
     .actions {
       position: sticky; bottom: 0; padding: 14px 0 calc(6px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, var(--beige) 75%, rgba(227,233,238,0));
+      background: linear-gradient(to top, var(--beige) 75%, rgba(228,240,246,0));
     }
     .btn-reveal {
       width: 100%; color: var(--ink); font-weight: 700; font-size: 18px;
       padding: 18px; border-radius: 14px; box-shadow: var(--shadow);
-      border: 1px solid #A6ADC8;
+      border: 1px solid #A4CBDC;
       background:
         radial-gradient(circle at 18% 30%, rgba(255,255,255,.9) 0 1.5px, transparent 2px),
         radial-gradient(circle at 72% 65%, rgba(255,255,255,.9) 0 1.5px, transparent 2px),
         radial-gradient(circle at 45% 20%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
-        linear-gradient(135deg, #FCFCFA 0%, #D5EAF0 45%, var(--silver) 75%, #E3E9EE 100%);
+        linear-gradient(135deg, #FBFDFE 0%, #D3E8F3 45%, var(--silver) 75%, #E4F0F6 100%);
     }
     .btn-reveal:active { filter: brightness(.95); }
     .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -217,7 +217,7 @@
     .toast span { flex: 1; }
     .toast button { background: rgba(255,255,255,.2); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
     #loading {
-      position: fixed; inset: 0; background: rgba(227,233,238,.85); z-index: 40;
+      position: fixed; inset: 0; background: rgba(228,240,246,.85); z-index: 40;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
       color: var(--slate); font-weight: 600;
     }
