@@ -524,7 +524,7 @@
   function updateSyncState() {
     persistPending();
     var n = pendingCount();
-    $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : (refreshing ? '更新中…' : ''));
+    $('sync-state').textContent = inFlight ? '保存中…' : (n ? '未保存 ' + n : (refreshing ? '更新中…' : (doneFlash ? '✓ 更新完了' : '')));
   }
 
   function enqueueSave(u) {
@@ -608,7 +608,16 @@
     catch (e) { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   }
 
-  function setRefreshing(on) { refreshing = on; updateSyncState(); }
+  var doneFlashTimer = null;
+  var doneFlash = false;
+  // ok=true のときは「✓ 更新完了」を2.5秒だけ表示
+  function setRefreshing(on, ok) {
+    refreshing = on;
+    clearTimeout(doneFlashTimer);
+    doneFlash = !on && !!ok;
+    if (doneFlash) doneFlashTimer = setTimeout(function () { doneFlash = false; updateSyncState(); }, 2500);
+    updateSyncState();
+  }
 
   // 未送信の結果をサーバーから取ったデータに上書きして、表示が巻き戻らないようにする
   function overlayPending(data) {
@@ -737,7 +746,7 @@
       return call('getInitialData', saved.subjectId || '');
     }).then(function (res) {
       hideLoading();
-      setRefreshing(false);
+      setRefreshing(false, true);
       state.subjects = res.subjects || [];
       writeJSON(SUBJECTS_KEY, state.subjects);
       var current = $('subject-select').value || saved.subjectId;
@@ -777,7 +786,7 @@
       return call('getSubjectData', id);
     }).then(function (data) {
       hideLoading();
-      setRefreshing(false);
+      setRefreshing(false, true);
       if ($('subject-select').value !== id) return; // 途中で別の教科に切り替えた
       applyData(overlayPending(data), !!cached);
     }).catch(function (e) {
