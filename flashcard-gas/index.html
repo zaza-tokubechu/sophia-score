@@ -6,17 +6,19 @@
   <meta name="format-detection" content="telephone=no">
   <style>
     :root {
-      --slate: #3B5978;
-      --slate-dark: #2C4560;
-      --slate-light: #E3E9F0;
-      --beige: #F5F2EB;
-      --beige-dark: #E7E1D3;
-      --red: #D9534F;
-      --red-dark: #BE3E3A;
-      --mustard: #E0A83B;
-      --green: #3E8E6A;
-      --ink: #26313D;
-      --muted: #6B7785;
+      /* 配色：ミルキーラベンダーグレー × ダスティブルー × シルバー × コバルト */
+      --slate: #5E6F86;        /* ダスティブルーグレー（メイン） */
+      --slate-dark: #4A5A70;
+      --slate-light: #E3E6EF;
+      --beige: #ECEBF2;        /* ミルキーラベンダーグレー（背景） */
+      --beige-dark: #D8D7E3;
+      --red: #B95C7A;          /* ダスティローズ（不正解） */
+      --red-dark: #9C4663;
+      --mustard: #3B48B5;      /* コバルトブルー（差し色） */
+      --cobalt-dark: #2E3994;
+      --silver: #C9CDD6;
+      --ink: #2E3445;
+      --muted: #767C90;
       --card: #FFFFFF;
       --radius: 14px;
       --shadow: 0 2px 10px rgba(38, 49, 61, .08);
@@ -63,7 +65,7 @@
       width: 100%; padding: 14px 48px 14px 16px; border-radius: 12px;
       border: 2px solid var(--slate); background-color: var(--slate); color: #fff;
       font-size: 18px; font-weight: 700; letter-spacing: .02em;
-      box-shadow: 0 3px 10px rgba(59, 89, 120, .25);
+      box-shadow: 0 3px 10px rgba(74, 90, 112, .28);
       -webkit-appearance: none; appearance: none;
       background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
       background-position: calc(100% - 24px) 52%, calc(100% - 17px) 52%;
@@ -72,7 +74,7 @@
     select option { color: var(--ink); background: #fff; font-weight: 400; }
     /* 未選択のときは黄色の点線枠で「ここを選ぶ」と分かるように */
     select.is-empty {
-      background-color: #FFF8E8; color: #8A6216; border: 2px dashed var(--mustard); box-shadow: none;
+      background-color: #F4F4FB; color: var(--mustard); border: 2px dashed var(--mustard); box-shadow: none;
       background-image: linear-gradient(45deg, transparent 50%, var(--mustard) 50%), linear-gradient(135deg, var(--mustard) 50%, transparent 50%);
     }
     select:focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
@@ -133,8 +135,8 @@
       background: var(--slate-light); color: var(--slate-dark); font-weight: 600;
       max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .label.tag { background: #FBEFD5; color: #8A6216; }
-    .label.retry { background: #F8DEDD; color: var(--red-dark); }
+    .label.tag { background: #E4E5F7; color: var(--mustard); }
+    .label.retry { background: #F3E1E8; color: var(--red-dark); }
 
     .card {
       background: var(--card); border-radius: 18px; box-shadow: 0 4px 18px rgba(38,49,61,.10);
@@ -157,12 +159,19 @@
 
     .actions {
       position: sticky; bottom: 0; padding: 14px 0 calc(6px + env(safe-area-inset-bottom));
-      background: linear-gradient(to top, var(--beige) 75%, rgba(245,242,235,0));
+      background: linear-gradient(to top, var(--beige) 75%, rgba(236,235,242,0));
     }
     .btn-reveal {
-      width: 100%; background: var(--mustard); color: #fff; font-weight: 700; font-size: 18px;
+      width: 100%; color: var(--ink); font-weight: 700; font-size: 18px;
       padding: 18px; border-radius: 14px; box-shadow: var(--shadow);
+      border: 1px solid #B9BECA;
+      background:
+        radial-gradient(circle at 18% 30%, rgba(255,255,255,.9) 0 1.5px, transparent 2px),
+        radial-gradient(circle at 72% 65%, rgba(255,255,255,.9) 0 1.5px, transparent 2px),
+        radial-gradient(circle at 45% 20%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
+        linear-gradient(135deg, #F3F4F8 0%, var(--silver) 55%, #E6E8EE 100%);
     }
+    .btn-reveal:active { filter: brightness(.95); }
     .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .judge button {
       padding: 18px 8px; border-radius: 14px; color: #fff; font-weight: 700; font-size: 17px;
@@ -171,8 +180,8 @@
     .judge button small { display: block; font-size: 11px; font-weight: 500; opacity: .85; margin-top: 2px; }
     .btn-wrong { background: var(--red); }
     .btn-wrong:active { background: var(--red-dark); }
-    .btn-right { background: var(--slate); }
-    .btn-right:active { background: var(--slate-dark); }
+    .btn-right { background: var(--mustard); }
+    .btn-right:active { background: var(--cobalt-dark); }
     .kbd-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; }
     @media (hover: none) { .kbd-hint { display: none; } }
 
@@ -207,7 +216,7 @@
     .toast span { flex: 1; }
     .toast button { background: rgba(255,255,255,.2); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 13px; }
     #loading {
-      position: fixed; inset: 0; background: rgba(245,242,235,.82); z-index: 40;
+      position: fixed; inset: 0; background: rgba(236,235,242,.85); z-index: 40;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
       color: var(--slate); font-weight: 600;
     }
