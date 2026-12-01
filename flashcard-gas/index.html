@@ -36,6 +36,7 @@
       -webkit-text-size-adjust: 100%;
     }
     button, select, input { font: inherit; color: inherit; }
+    ul { list-style: none; }
     button { cursor: pointer; border: none; }
     button:disabled { cursor: not-allowed; opacity: .45; }
     .hidden { display: none !important; }
@@ -62,23 +63,47 @@
       font-size: 13px; color: var(--slate); margin: 0 0 10px; letter-spacing: .06em;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    select {
-      width: 100%; padding: 14px 48px 14px 16px; border-radius: 12px;
+    /* ---------- 教科プルダウン（ブラウザ標準の一覧は色を変えられないため自作） ---------- */
+    .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
+    .dd { position: relative; }
+    .dd-btn {
+      width: 100%; padding: 14px 48px 14px 16px; border-radius: 12px; text-align: left;
       border: 2px solid var(--slate); background-color: var(--slate); color: #fff;
       font-size: 18px; font-weight: 700; letter-spacing: .02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       box-shadow: 0 3px 10px rgba(74, 127, 166, .22);
-      -webkit-appearance: none; appearance: none;
       background-image: linear-gradient(45deg, transparent 50%, #fff 50%), linear-gradient(135deg, #fff 50%, transparent 50%);
       background-position: calc(100% - 24px) 52%, calc(100% - 17px) 52%;
       background-size: 7px 7px; background-repeat: no-repeat;
     }
-    select option { color: var(--ink); background: #fff; font-weight: 400; }
-    /* 未選択のときは黄色の点線枠で「ここを選ぶ」と分かるように */
-    select.is-empty {
+    .dd-btn[aria-expanded="true"] {
+      background-image: linear-gradient(135deg, transparent 50%, #fff 50%), linear-gradient(45deg, #fff 50%, transparent 50%);
+    }
+    /* 未選択のときは点線枠で「ここを選ぶ」と分かるように */
+    .dd-btn.is-empty {
       background-color: #F2FAFC; color: var(--slate); border: 2px dashed #6A9BB9; box-shadow: none;
       background-image: linear-gradient(45deg, transparent 50%, var(--mustard) 50%), linear-gradient(135deg, var(--mustard) 50%, transparent 50%);
     }
-    select:focus { outline: 3px solid var(--mustard); outline-offset: 2px; }
+    .dd-btn:focus-visible { outline: 3px solid var(--pearl); outline-offset: 2px; }
+    .dd-list {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+      margin: 0; padding: 6px; list-style: none;
+      background: var(--card); border: 1.5px solid var(--beige-dark); border-radius: 14px;
+      box-shadow: 0 10px 28px rgba(74, 127, 166, .22);
+      max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      animation: fadeIn .12s ease;
+    }
+    .dd-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+      padding: 12px 14px; border-radius: 10px; background: transparent;
+      font-size: 16px; font-weight: 600; color: var(--ink);
+    }
+    .dd-item + .dd-item { margin-top: 2px; }
+    .dd-item:hover, .dd-item:focus-visible { background: var(--slate-light); outline: none; }
+    .dd-item .check { width: 18px; flex-shrink: 0; color: transparent; font-weight: 800; }
+    .dd-item.selected { background: var(--slate); color: #fff; }
+    .dd-item.selected .check { color: #fff; }
+    .dd-empty { padding: 12px 14px; color: var(--muted); font-size: 14px; }
 
     /* ---------- 単元リスト ---------- */
     .mini-btns { display: flex; gap: 6px; }
@@ -243,7 +268,12 @@
       <h2>教科
         <button id="btn-reload" class="mini-btn" type="button" title="シートの最新状態を再読み込み">↻ 再読込</button>
       </h2>
-      <select id="subject-select" class="is-empty">
+      <div class="dd" id="subject-dd">
+        <button type="button" class="dd-btn is-empty" id="subject-btn" aria-haspopup="listbox" aria-expanded="false">読み込み中…</button>
+        <ul class="dd-list hidden" id="subject-list" role="listbox" aria-label="教科"></ul>
+      </div>
+      <!-- 値の保持用（画面には出さない） -->
+      <select id="subject-select" class="visually-hidden" tabindex="-1" aria-hidden="true">
         <option value="">読み込み中…</option>
       </select>
     </section>
@@ -595,9 +625,59 @@
     return data;
   }
 
+  // 隠しselectの内容を自作プルダウンに反映
   function updateSubjectStyle() {
     var sel = $('subject-select');
-    sel.classList.toggle('is-empty', !sel.value);
+    var btn = $('subject-btn');
+    var list = $('subject-list');
+    var opt = sel.options[sel.selectedIndex];
+    btn.textContent = opt ? opt.textContent : '教科を選択してください';
+    btn.classList.toggle('is-empty', !sel.value);
+    list.innerHTML = '';
+    var count = 0;
+    Array.prototype.forEach.call(sel.options, function (o) {
+      if (!o.value) return;
+      count++;
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dd-item' + (o.value === sel.value ? ' selected' : '');
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', o.value === sel.value ? 'true' : 'false');
+      var ck = document.createElement('span');
+      ck.className = 'check';
+      ck.textContent = '✓';
+      var name = document.createElement('span');
+      name.textContent = o.textContent;
+      b.appendChild(ck);
+      b.appendChild(name);
+      b.addEventListener('click', function () {
+        closeSubjectList();
+        if (sel.value !== o.value) {
+          sel.value = o.value;
+          sel.dispatchEvent(new Event('change'));
+        }
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+    if (!count) {
+      var e = document.createElement('li');
+      e.className = 'dd-empty';
+      e.textContent = '教科が登録されていません';
+      list.appendChild(e);
+    }
+  }
+
+  function openSubjectList() {
+    $('subject-list').classList.remove('hidden');
+    $('subject-btn').setAttribute('aria-expanded', 'true');
+    var cur = $('subject-list').querySelector('.selected') || $('subject-list').querySelector('.dd-item');
+    if (cur) cur.focus();
+  }
+  function closeSubjectList() {
+    $('subject-list').classList.add('hidden');
+    $('subject-btn').setAttribute('aria-expanded', 'false');
   }
 
   function renderSubjectOptions(subjects, selectedId) {
@@ -917,6 +997,20 @@
   // イベント
   // =====================================================================
   $('subject-select').addEventListener('change', function (e) { updateSubjectStyle(); loadSubject(e.target.value); });
+  $('subject-btn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('subject-list').classList.contains('hidden')) openSubjectList(); else closeSubjectList();
+  });
+  document.addEventListener('click', function (e) {
+    if (!$('subject-dd').contains(e.target)) closeSubjectList();
+  });
+  $('subject-dd').addEventListener('keydown', function (e) {
+    var items = Array.prototype.slice.call($('subject-list').querySelectorAll('.dd-item'));
+    var i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { closeSubjectList(); $('subject-btn').focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if ($('subject-list').classList.contains('hidden')) openSubjectList(); else if (items.length) items[Math.min(i + 1, items.length - 1)].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length && i > 0) items[i - 1].focus(); }
+  });
   $('btn-reload').addEventListener('click', function () {
     var id = $('subject-select').value;
     if (id) loadSubject(id); else loadSubjects();
